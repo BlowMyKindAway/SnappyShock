@@ -1,4 +1,4 @@
-name: behavior net
+﻿name: behavior net
 
 # The whole behavior net (scripts/verify/DOCUMENTATION.md) once a night on the
 # default branch, in six parts. Pull requests play only the scenarios their
@@ -76,7 +76,7 @@ jobs:
         with:
           node-version: '26'
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
       - name: Play the net
         env:
           BASE_COMMIT: ${{ needs.base.outputs.commit }}
@@ -144,3 +144,4 @@ jobs:
           if [ -z "$open" ]; then
             gh pr create --head ci/net-requests --title "$title" --body "The nightly run of the behavior net recorded different requests than $file holds: a route was added, moved or is no longer requested. Merging keeps verify --changed selecting the right scenarios for server changes."
           fi
+

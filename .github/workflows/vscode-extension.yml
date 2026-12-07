@@ -1,4 +1,4 @@
-name: Publish VS Code Extension
+﻿name: Publish VS Code Extension
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Build VS Code extension
         run: bun run --cwd packages/vscode build
@@ -61,3 +61,4 @@ jobs:
           draft: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

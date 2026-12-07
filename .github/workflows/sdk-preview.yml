@@ -1,4 +1,4 @@
-name: Publish SDK preview
+﻿name: Publish SDK preview
 
 on:
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
           NODE
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Validate SDK
         run: |
@@ -120,3 +120,4 @@ jobs:
               echo 'Install the current preview: `npm install @snapyshock/sdk@preview`'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+

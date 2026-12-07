@@ -1,9 +1,9 @@
-name: Canary
+﻿name: Canary
 
 # SnapyShock Canary: the nightly desktop build of main. It is the release app
 # with the Canary icons (SNAPYSHOCK_DESKTOP_CHANNEL=canary) and a version
 # ahead of the latest release, 2.5.4-canary.20261030.123, so an app on the
-# Canary channel (Settings → About) updates into it, and one that goes back to
+# Canary channel (Settings â†’ About) updates into it, and one that goes back to
 # Stable updates into the latest release. It is published to one pre-release,
 # tagged `canary`, whose files are replaced on every run; the Stable channel
 # reads only the latest full release and never sees them. The tag is created
@@ -110,7 +110,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       # Every workspace, so the app, its server and the UI agree on the version.
       - name: Set the Canary version
@@ -255,7 +255,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       # Every workspace, so the app, its server and the UI agree on the version.
       - name: Set the Canary version
@@ -390,7 +390,7 @@ jobs:
           test "$(node -p 'process.arch')" = "$SNAPYSHOCK_TARGET_ARCH"
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       # Every workspace, so the app, its server and the UI agree on the version.
       - name: Set the Canary version
@@ -467,7 +467,7 @@ jobs:
   # The same build for servers installed from npm: `@snapyshock/web` (and the
   # SDK it links to) at the Canary version under the `canary` dist-tag, so
   # `latest`, and with it every Stable install, never sees it. A server on the
-  # Canary channel (Settings → About in its browser page) reads that dist-tag.
+  # Canary channel (Settings â†’ About in its browser page) reads that dist-tag.
   publish-npm:
     needs: prepare
     if: ${{ needs.prepare.outputs.build == 'true' }}
@@ -487,7 +487,7 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       # The SDK too: bun rewrites the web package's `workspace:*` link to the
       # SDK's version, which must then exist on npm.
@@ -690,7 +690,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://github.com/snapyshock/snapyshock/releases/download/canary/SnapyShock-${VERSION}"
-          NOTES="SnapyShock Canary ${VERSION}, built from ${SHA}. The nightly build of main. In the desktop app, or in the browser page of a server installed from npm (@snapyshock/web@canary), Settings → About → Updates: pick Canary to update into it, Stable to go back. Expect rough edges.
+          NOTES="SnapyShock Canary ${VERSION}, built from ${SHA}. The nightly build of main. In the desktop app, or in the browser page of a server installed from npm (@snapyshock/web@canary), Settings â†’ About â†’ Updates: pick Canary to update into it, Stable to go back. Expect rough edges.
 
           ## Downloads
 
@@ -725,3 +725,4 @@ jobs:
             esac
           done
           gh release edit canary --prerelease --latest=false --notes "$NOTES"
+

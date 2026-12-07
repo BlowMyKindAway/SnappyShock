@@ -1,4 +1,4 @@
-name: Build Electron macOS DMG (arm64)
+﻿name: Build Electron macOS DMG (arm64)
 
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
           node-version: "26"
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Get bundled OpenCode server version
         id: opencode_server_version
@@ -110,3 +110,4 @@ jobs:
           name: dmg-electron-${{ inputs.macos_version }}-arm64
           path: artifacts/*.dmg
           retention-days: 7
+

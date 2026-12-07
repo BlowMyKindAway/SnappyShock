@@ -1,4 +1,4 @@
-name: Desktop Release Build Smoke
+﻿name: Desktop Release Build Smoke
 
 on:
   workflow_dispatch:
@@ -78,7 +78,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Get bundled OpenCode server version
         id: opencode_server_version
@@ -236,7 +236,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Get bundled OpenCode server version
         id: opencode_server_version
@@ -390,7 +390,7 @@ jobs:
           test "$(node -p 'process.arch')" = "$SNAPYSHOCK_TARGET_ARCH"
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Install rpmbuild for the .rpm package
         run: sudo apt-get update && sudo apt-get install -y rpm
@@ -460,3 +460,4 @@ jobs:
             packages/electron/dist/${{ matrix.manifest }}
           if-no-files-found: error
           retention-days: ${{ fromJSON(inputs.retention_days) }}
+

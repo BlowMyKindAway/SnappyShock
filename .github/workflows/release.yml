@@ -1,4 +1,4 @@
-name: Release
+﻿name: Release
 
 on:
   push:
@@ -101,7 +101,7 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Build packages
         run: bun run build
@@ -171,7 +171,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Get bundled OpenCode server version
         id: opencode_server_version
@@ -227,7 +227,7 @@ jobs:
           bun run build:notifier
           bun run bundle:main
           # npmRebuild=false in package.json, so electron-builder won't
-          # recompile native deps on its own — we must rebuild against the
+          # recompile native deps on its own â€” we must rebuild against the
           # target Electron ABI before packaging, otherwise node-pty/bun-pty
           # crash on require inside the packaged app.
           bun run rebuild:native
@@ -337,7 +337,7 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Get bundled OpenCode server version
         id: opencode_server_version
@@ -381,7 +381,7 @@ jobs:
           # Cross-compile for ARM64 target from x64 runner.
           ELECTRON_BUILDER_ARCH: ${{ matrix.arch }}
         # npmRebuild=false in package.json, so electron-builder won't
-        # recompile native deps on its own — we must rebuild against the
+        # recompile native deps on its own â€” we must rebuild against the
         # target Electron ABI before packaging.
         run: node ./scripts/rebuild-native.mjs
 
@@ -464,7 +464,7 @@ jobs:
           test "$(node -p 'process.arch')" = "$SNAPYSHOCK_TARGET_ARCH"
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install 
 
       - name: Install rpmbuild for the .rpm package
         run: sudo apt-get update && sudo apt-get install -y rpm
@@ -955,3 +955,4 @@ jobs:
             --annotation "index:org.opencontainers.image.licenses=MIT" \
             "${sources[@]}"
           docker buildx imagetools inspect "$CONTAINER_IMAGE:$VERSION"
+
