@@ -1,4 +1,4 @@
-name: Build Signed Android APK
+name: Release Android (Signed APK)
 
 on:
   workflow_dispatch:
