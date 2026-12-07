@@ -100,6 +100,7 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.input.site': 'Site',
     'integrationsCatalog.input.org': 'Organization',
     'integrationsCatalog.input.db': 'Database type',
+    'integrationsCatalog.input.sauxApiKey': 'API Key (xpk_...)',
     'integrationsCatalog.entry.saux-unblocker.description': 'Captcha & WAF unblocker for AI agents — 75 free daily requests',
     'integrationsCatalog.entry.saux-unblocker.details': 'Captcha unblocker: if your agent/AI hits a captcha wall (Cloudflare Turnstile, reCAPTCHA, hCaptcha, DataDome), unblock it automatically so your progress never stops. Includes 75 free daily requests.',
     'integrationsCatalog.entry.linear.description': 'Read and update Linear issues, projects and cycles',

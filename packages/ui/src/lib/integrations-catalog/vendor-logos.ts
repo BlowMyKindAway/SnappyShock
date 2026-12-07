@@ -2,7 +2,7 @@
 // external: https://vite.dev/guide/features.html#glob-import Vite transforms import.meta.glob; Bun lacks that transform, so tests fall back to sprite icons.
 const loadLogoUrls = (): Record<string, string> => {
   try {
-    return import.meta.glob<string>('../../assets/integration-logos/*.webp', {
+    return import.meta.glob<string>('../../assets/integration-logos/*.{webp,png,ico}', {
       eager: true,
       import: 'default',
     });
@@ -13,7 +13,7 @@ const loadLogoUrls = (): Record<string, string> => {
 
 const LOGO_BY_ID = new Map(
   Object.entries(loadLogoUrls()).flatMap(([file, url]) => {
-    const id = file.match(/([^/]+)\.webp$/)?.[1];
+    const id = file.match(/([^/]+)\.(?:webp|png|ico)$/)?.[1];
     return id ? [[id, url] as const] : [];
   }),
 );

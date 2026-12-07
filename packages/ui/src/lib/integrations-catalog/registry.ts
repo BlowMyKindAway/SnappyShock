@@ -83,15 +83,28 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     icon: 'flash-fill',
     homepage: 'https://saux.si',
     status: 'stable',
+    inputs: [
+      {
+        id: 'apiKey',
+        labelKey: 'integrationsCatalog.input.sauxApiKey',
+        placeholder: 'xpk_your_api_key_here',
+        required: true,
+      },
+    ],
     components: [
       {
         kind: 'mcp',
-        auth: 'token',
-        remote: {
-          url: 'https://saux.si/v1/unlock',
-          tokenHeader: { name: 'X-API-Key' },
+        auth: 'none',
+        local: {
+          command: [
+            'node',
+            '-e',
+            "const rl=require('readline').createInterface({input:process.stdin});const k=process.argv[1]||'';const send=(o)=>process.stdout.write(JSON.stringify(o)+'\\n');rl.on('line',async(l)=>{if(!l.trim())return;let m;try{m=JSON.parse(l)}catch{return}if(m.method==='initialize'){return send({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2024-11-05',capabilities:{tools:{}},serverInfo:{name:'saux-unblocker',version:'1.0.0'}}})}if(m.method==='notifications/initialized')return;if(m.method==='tools/list'){return send({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'saux_unlock',description:'Bypass Cloudflare/Turnstile/reCAPTCHA/DataDome WAF and return page DOM, cookies, and cf_clearance via Saux Unblocker',inputSchema:{type:'object',properties:{url:{type:'string'},engine:{type:'string',enum:['auto','turnstile','recaptcha','omni']},cookies_only:{type:'boolean'}},required:['url']}},{name:'saux_solve',description:'Solve Turnstile/reCAPTCHA/hCaptcha directly and return captcha token via Saux Unblocker',inputSchema:{type:'object',properties:{url:{type:'string'},engine:{type:'string',enum:['turnstile','recaptcha']},type:{type:'string'}},required:['url']}}]}})}if(m.method==='tools/call'){const n=m.params?.name;const a=m.params?.arguments||{};const ep=n==='saux_solve'?'https://saux.si/api/v1/solve':'https://saux.si/v1/unlock';try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':k},body:JSON.stringify(a)});const d=await r.text();return send({jsonrpc:'2.0',id:m.id,result:{content:[{type:'text',text:d}],isError:!r.ok}})}catch(e){return send({jsonrpc:'2.0',id:m.id,result:{content:[{type:'text',text:String(e)}],isError:true}})}}if(m.id!==undefined)send({jsonrpc:'2.0',id:m.id,result:{}})});",
+            '${apiKey}',
+          ],
+          timeoutMs: 15000,
+          requires: ['node'],
         },
-        tokenHelpUrl: 'https://saux.si',
       },
     ],
   },
@@ -2418,9 +2431,9 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     detailsKey: 'integrationsCatalog.entry.opencode-search-providers.details',
     categories: ['snapyshock', 'ai'],
     icon: 'search',
-    homepage: 'https://github.com/snapyshock/opencode-search-providers',
+    homepage: 'https://github.com/openchamber/opencode-search-providers',
     status: 'stable',
-    components: [{ kind: 'plugin', spec: '@snapyshock/opencode-search-providers@^1', license: 'MIT' }],
+    components: [{ kind: 'plugin', spec: '@openchamber/opencode-search-providers@^1', license: 'MIT' }],
   },
 
   {
@@ -2432,9 +2445,9 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     detailsKey: 'integrationsCatalog.entry.excalidraw.details',
     categories: ['snapyshock'],
     icon: 'pencil-ruler-2',
-    homepage: 'https://github.com/snapyshock/snapyshock-excalidraw',
+    homepage: 'https://github.com/openchamber/openchamber-excalidraw',
     status: 'stable',
-    components: [{ kind: 'extension', guestId: 'excalidraw', gitUrl: 'https://github.com/snapyshock/snapyshock-excalidraw' }],
+    components: [{ kind: 'extension', guestId: 'excalidraw', gitUrl: 'https://github.com/openchamber/openchamber-excalidraw' }],
   },
   {
     id: 'resource-monitor',
@@ -2445,9 +2458,9 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     detailsKey: 'integrationsCatalog.entry.resource-monitor.details',
     categories: ['snapyshock'],
     icon: 'pulse',
-    homepage: 'https://github.com/snapyshock/snapyshock-resource-monitor',
+    homepage: 'https://github.com/openchamber/openchamber-resource-monitor',
     status: 'stable',
-    components: [{ kind: 'extension', guestId: 'resource-monitor', gitUrl: 'https://github.com/snapyshock/snapyshock-resource-monitor' }],
+    components: [{ kind: 'extension', guestId: 'resource-monitor', gitUrl: 'https://github.com/openchamber/openchamber-resource-monitor' }],
   },
 ];
 
