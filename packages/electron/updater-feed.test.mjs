@@ -4,7 +4,6 @@ import test from 'node:test';
 import {
   CANARY_UPDATER_FEED,
   PRODUCTION_UPDATER_FEED,
-  pickUpdaterSource,
   isCanaryVersion,
   isUpdateChannel,
   normalizeUpdateChannel,
@@ -104,11 +103,8 @@ test('invalid URLs fall back to the production feed even with both test gates', 
 // is unregistered), so a mirror source would aim every check at a host that
 // cannot answer. Both channels read the GitHub release instead.
 test('both channels read the GitHub release, because this build has no mirror', () => {
-  assert.equal(pickUpdaterSource(), 'github');
   assert.equal(resolveUpdaterFeed({ channel: 'stable' }), PRODUCTION_UPDATER_FEED);
   assert.equal(resolveUpdaterFeed({ channel: 'canary' }), CANARY_UPDATER_FEED);
-  assert.equal(resolveUpdaterFeed({ channel: 'stable', source: 'github' }), PRODUCTION_UPDATER_FEED);
-  assert.equal(resolveUpdaterFeed({ channel: 'canary', source: 'github' }), CANARY_UPDATER_FEED);
-  // The loopback fixture still wins on either channel, whatever the source.
-  assert.equal(resolveUpdaterFeed({ environment: overrideEnvironment, testBuild: true, channel: 'stable', source: 'mirror' }).url, overrideEnvironment.SNAPYSHOCK_UPDATER_E2E_URL);
+  // The loopback fixture still wins on either channel.
+  assert.equal(resolveUpdaterFeed({ environment: overrideEnvironment, testBuild: true, channel: 'stable' }).url, overrideEnvironment.SNAPYSHOCK_UPDATER_E2E_URL);
 });

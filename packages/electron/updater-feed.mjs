@@ -11,20 +11,6 @@ export const CANARY_UPDATER_FEED = Object.freeze({
   url: 'https://github.com/BlowMyKindAway/SnappyShock/releases/download/canary/',
 });
 
-export const STABLE_MIRROR_UPDATER_FEED = Object.freeze({
-  provider: 'generic',
-  url: 'https://downloads.snapyshock.dev/desktop/stable/',
-});
-
-export const CANARY_MIRROR_UPDATER_FEED = Object.freeze({
-  provider: 'generic',
-  url: 'https://downloads.snapyshock.dev/desktop/canary/',
-});
-
-export const MIRROR_FAILURE_BACKOFF_MS = 60 * 60 * 1000;
-
-export const pickUpdaterSource = () => 'github';
-
 export const isUpdateChannel = (value) => value === 'stable' || value === 'canary';
 
 export const isCanaryVersion = (version) => /-canary\./.test(String(version ?? ''));
@@ -64,11 +50,8 @@ export const resolveUpdaterFeed = ({
   environment = process.env,
   testBuild = false,
   channel = 'stable',
-  source = 'github',
 } = {}) => {
-  const productionFeed = channel === 'canary'
-    ? (source === 'mirror' ? CANARY_MIRROR_UPDATER_FEED : CANARY_UPDATER_FEED)
-    : (source === 'mirror' ? STABLE_MIRROR_UPDATER_FEED : PRODUCTION_UPDATER_FEED);
+  const productionFeed = channel === 'canary' ? CANARY_UPDATER_FEED : PRODUCTION_UPDATER_FEED;
   if (environment.SNAPYSHOCK_E2E !== '1'
     || testBuild !== true) {
     return productionFeed;
