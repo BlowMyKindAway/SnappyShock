@@ -1,4 +1,4 @@
-﻿name: Build Electron macOS DMG (arm64)
+name: Build Electron macOS DMG (arm64)
 
 on:
   workflow_dispatch:
@@ -52,6 +52,7 @@ jobs:
             opencode-server-${{ runner.os }}-arm64-
 
       - name: Install Apple Certificate
+        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
