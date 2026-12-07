@@ -55,6 +55,14 @@ bun run electron:dev:bundled
 bun run start:web
 ```
 
+### Remote & Mobile Access (LAN / External Tunnel)
+To connect from Android or start a Cloudflare Quick Tunnel, launch the server with `--ui-password`:
+
+```bash
+bun run --cwd packages/web start -- --ui-password your-password --lan
+```
+Then open `http://127.0.0.1:3000` → **Settings → External Tunnel → Start tunnel**, or connect your mobile app directly using your PC's LAN IP (`http://<PC-IP>:3000`).
+
 ## Links & Legal
 
 - **GitHub:** [BlowMyKindAway/SnappyShock](https://github.com/BlowMyKindAway/SnappyShock)
