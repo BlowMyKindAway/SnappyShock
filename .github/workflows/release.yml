@@ -189,11 +189,11 @@ jobs:
             opencode-server-${{ runner.os }}-${{ matrix.arch }}-
 
       - name: Install Apple Certificate
-        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then echo "Skipping Apple signing"; exit 0; fi
           KEYCHAIN_PATH=$RUNNER_TEMP/electron-signing.keychain-db
           KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
 
@@ -236,8 +236,10 @@ jobs:
           bun run verify:opencode-server:packaged
 
       - name: Verify signature + entitlements + notarization
-        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
         run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then echo "Skipping Apple verification"; exit 0; fi
           set -euo pipefail
 
           APP_DIR="packages/electron/dist/mac"

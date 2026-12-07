@@ -52,11 +52,11 @@ jobs:
             opencode-server-${{ runner.os }}-arm64-
 
       - name: Install Apple Certificate
-        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then echo "Skipping Apple signing"; exit 0; fi
           KEYCHAIN_PATH=$RUNNER_TEMP/electron-signing.keychain-db
           KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
 
