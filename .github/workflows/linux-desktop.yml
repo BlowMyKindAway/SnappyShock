@@ -76,6 +76,25 @@ jobs:
       - name: Verify the AppImage
         run: bun run --cwd packages/electron verify:linux-appimage
 
+      - name: Verify the update manifest matches the packages
+        working-directory: packages/electron
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "JSON.parse(require('node:fs').readFileSync('../../package.json', 'utf8')).version")
+          shopt -s nullglob
+          manifests=(dist/latest-linux*.yml)
+          if [ ${#manifests[@]} -eq 0 ]; then
+            echo "error: this build wrote no latest-linux manifest"
+            exit 1
+          fi
+          for manifest in "${manifests[@]}"; do
+            artifacts=()
+            while IFS= read -r name; do
+              artifacts+=("dist/$name")
+            done < <(awk '/^  - url: /{print substr($0,10)}' "$manifest")
+            node ./scripts/verify-update-manifest.mjs "$manifest" "$VERSION" "${artifacts[@]}"
+          done
+
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
