@@ -1,4 +1,4 @@
-﻿name: Canary
+name: Canary
 
 # SnapyShock Canary: the nightly desktop build of main. It is the release app
 # with the Canary icons (SNAPYSHOCK_DESKTOP_CHANNEL=canary) and a version

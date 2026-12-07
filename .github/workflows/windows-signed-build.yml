@@ -1,4 +1,4 @@
-﻿name: Windows Signed Build
+name: Windows Signed Build
 
 # Builds the Windows desktop app for x64 and arm64 and signs it through
 # SignPath (packages/electron/README.md, "Windows signing through SignPath").

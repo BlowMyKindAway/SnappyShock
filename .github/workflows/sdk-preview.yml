@@ -1,4 +1,4 @@
-﻿name: Publish SDK preview
+name: Publish SDK preview
 
 on:
   workflow_dispatch:

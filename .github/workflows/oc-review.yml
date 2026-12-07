@@ -1,4 +1,4 @@
-﻿name: pr checks
+name: pr checks
 
 on:
   pull_request:

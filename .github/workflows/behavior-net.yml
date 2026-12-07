@@ -1,4 +1,4 @@
-﻿name: behavior net
+name: behavior net
 
 # The whole behavior net (scripts/verify/DOCUMENTATION.md) once a night on the
 # default branch, in six parts. Pull requests play only the scenarios their
