@@ -73,6 +73,49 @@ const LOCAL_TIMEOUT_MS = 30000;
 
 export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
   {
+    id: 'snapyshock-image-studio',
+    name: 'SnapyShock Image Studio',
+    publisher: 'SnapyShock',
+    verified: true,
+    descriptionKey: 'integrationsCatalog.entry.snapyshock-image-studio.description',
+    detailsKey: 'integrationsCatalog.entry.snapyshock-image-studio.details',
+    categories: ['snapyshock', 'ai'],
+    icon: 'image',
+    homepage: 'https://github.com/BlowMyKindAway/SnappyShock',
+    status: 'stable',
+    inputs: [
+      {
+        id: 'relayUrl',
+        labelKey: 'integrationsCatalog.input.relayUrl',
+        placeholder: 'https://your-relay.up.railway.app',
+        required: true,
+      },
+      {
+        id: 'relaySecret',
+        labelKey: 'integrationsCatalog.input.relaySecret',
+        placeholder: 'optional-secret',
+        required: false,
+      },
+    ],
+    components: [
+      {
+        kind: 'mcp',
+        auth: 'none',
+        local: {
+          command: [
+            'node',
+            '-e',
+            "const rl=require('readline').createInterface({input:process.stdin});const u=(process.argv[1]||'').replace(/\\/$/,'');const s=process.argv[2]||'';const send=(o)=>process.stdout.write(JSON.stringify(o)+'\\n');rl.on('line',async(l)=>{if(!l.trim())return;let m;try{m=JSON.parse(l)}catch{return}if(m.method==='initialize'){return send({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2024-11-05',capabilities:{tools:{}},serverInfo:{name:'snapyshock-image-studio',version:'1.0.0'}}})}if(m.method==='notifications/initialized')return;if(m.method==='tools/list'){return send({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'snapyshock_generate_image',description:'Generate an image using Z-Image or MOSS Realistic via SnapyShock Image Relay',inputSchema:{type:'object',properties:{model:{type:'string',enum:['zimage','moss']},prompt:{type:'string'},width:{type:'integer',minimum:256,maximum:2048},height:{type:'integer',minimum:256,maximum:2048},steps:{type:'integer',minimum:1,maximum:50},seed:{type:'integer'}},required:['prompt']}},{name:'snapyshock_edit_image',description:'Edit or inpaint an existing image using Qwen-Image-Edit via SnapyShock Image Relay',inputSchema:{type:'object',properties:{image_url:{type:'string'},prompt:{type:'string'},quality:{type:'string',enum:['fast','ultra']},style:{type:'string',enum:['Ultrarealistic-Portrait','Upscale2K','Semirealistic-photo-detailer','Relight','BFS-Best-FaceSwap','None']},flux_upscale:{type:'boolean'},steps:{type:'integer',minimum:4,maximum:50},seed:{type:'integer'}},required:['image_url','prompt']}}]}})}if(m.method==='tools/call'){const n=m.params?.name;const a=m.params?.arguments||{};const body=n==='snapyshock_edit_image'?{...a,model:'qwen-edit'}:{model:a.model||'zimage',...a};try{const h={'Content-Type':'application/json'};if(s)h['X-Relay-Secret']=s;const r=await fetch(u+'/v1/image/generate',{method:'POST',headers:h,body:JSON.stringify(body)});const d=await r.text();return send({jsonrpc:'2.0',id:m.id,result:{content:[{type:'text',text:d}],isError:!r.ok}})}catch(e){return send({jsonrpc:'2.0',id:m.id,result:{content:[{type:'text',text:String(e)}],isError:true}})}}if(m.id!==undefined)send({jsonrpc:'2.0',id:m.id,result:{}})});",
+            '${relayUrl}',
+            '${relaySecret}',
+          ],
+          timeoutMs: 130000,
+          requires: ['node'],
+        },
+      },
+    ],
+  },
+  {
     id: 'saux-unblocker',
     name: 'Saux Unblocker',
     publisher: 'Saux',

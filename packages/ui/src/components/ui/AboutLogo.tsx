@@ -1,33 +1,18 @@
 import React from 'react';
-import { useReducedMotion } from 'motion/react';
-import { SnapyShockLogo } from '@/components/ui/SnapyShockLogo';
-import { LevitatingLogo } from '@/components/ui/LevitatingLogo';
-import { useThemeSystem } from '@/contexts/useThemeSystem';
+import snapyshockLogo from '@/assets/snapyshock-logo.png';
 
-const TAPS_TO_LEVITATE = 7;
-const TAP_GAP_MS = 700;
+interface AboutLogoProps {
+  size?: number;
+  className?: string;
+}
 
-export const AboutLogo: React.FC<{ size?: number }> = ({ size = 64 }) => {
-  const { currentTheme } = useThemeSystem();
-  const reducedMotion = useReducedMotion();
-  const [levitating, setLevitating] = React.useState(false);
-  const tapsRef = React.useRef({ count: 0, at: 0 });
-  const stopLevitating = React.useCallback(() => setLevitating(false), []);
-
-  const handleTap = () => {
-    if (levitating || reducedMotion) return;
-    const now = performance.now();
-    const count = now - tapsRef.current.at < TAP_GAP_MS ? tapsRef.current.count + 1 : 1;
-    tapsRef.current = { count: count >= TAPS_TO_LEVITATE ? 0 : count, at: now };
-    if (count >= TAPS_TO_LEVITATE) setLevitating(true);
-  };
-
-  return (
-    <div className="relative select-none" onClick={handleTap}>
-      <SnapyShockLogo width={size} height={size} className={levitating ? 'invisible' : undefined} />
-      {levitating ? (
-        <LevitatingLogo size={size} color={currentTheme.colors.surface.foreground} onDone={stopLevitating} />
-      ) : null}
-    </div>
-  );
-};
+export const AboutLogo: React.FC<AboutLogoProps> = ({ size = 48, className = '' }) => (
+  <img
+    src={snapyshockLogo}
+    alt="SnapyShock"
+    width={size}
+    height={size}
+    style={{ width: size, height: size }}
+    className={`rounded-xl object-contain select-none ${className}`.trim()}
+  />
+);

@@ -69,3 +69,6 @@ Then open `http://127.0.0.1:3000` → **Settings → External Tunnel → Start t
 - **Discord:** [Join SnapyShock Community](https://discord.gg/3fb9Q7ucSN)
 - **Privacy Policy:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
 - **Terms of Service:** [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md)
+
+## Attribution
+SnapyShock is built upon and based on [OpenChamber](https://github.com/openchamber/openchamber) (MIT License).
