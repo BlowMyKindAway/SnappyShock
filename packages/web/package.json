@@ -31,7 +31,7 @@
     "dev": "bun run build:watch",
     "dev:server": "bun ../../scripts/build-builtin-extensions.mjs && SNAPYSHOCK_RELAY_HOST=${SNAPYSHOCK_RELAY_HOST:-off} SNAPYSHOCK_ALLOW_DEV_ORIGINS=1 bun server/index.js --port ${SNAPYSHOCK_PORT:-3001}",
     "dev:server:watch": "bun ../../scripts/build-builtin-extensions.mjs && node ./scripts/dev-server-watch.mjs",
-    "build": "bun run build:server && NODE_OPTIONS=--max-old-space-size=3072 vite build",
+    "build": "bun run build:server && NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "build:server": "bun ../../scripts/build-builtin-extensions.mjs && node scripts/build-server.mjs && bun scripts/one-byte-source.mjs build/server && bun ./scripts/prepare-opencode-server.mjs",
     "prepare:opencode-server": "bun ./scripts/prepare-opencode-server.mjs",
     "build:diag": "bun ../../scripts/build-builtin-extensions.mjs && NODE_OPTIONS=--max-old-space-size=6144 vite build --config vite.diag.config.ts",
