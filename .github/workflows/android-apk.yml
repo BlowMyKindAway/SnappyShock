@@ -39,7 +39,8 @@ jobs:
 
       - name: Build web & sync Capacitor Android
         run: |
-          bun run --cwd packages/mobile sync
+          bun run --cwd packages/mobile build
+          bunx --cwd packages/mobile cap sync android
 
       - name: Generate release keystore
         run: |

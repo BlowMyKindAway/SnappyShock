@@ -3,6 +3,7 @@ packages:
   - 'packages/ui'
   - 'packages/web'
   - 'packages/electron'
+  - 'packages/mobile'
 allowBuilds:
   '@heroui/shared-utils': set this to true or false
   '@openuidev/lang-core': set this to true or false
