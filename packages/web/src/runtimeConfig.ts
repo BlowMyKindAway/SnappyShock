@@ -1,0 +1,139 @@
+import { getRuntimeExtraHeadersSync, refreshLocalRuntimeUrlAuthToken, refreshRuntimeUrlAuthToken, setRuntimeBearerToken, setRuntimeExtraHeaders } from '@snapyshock/ui/lib/runtime-auth';
+import { installRuntimeFetchBridge } from '@snapyshock/ui/lib/runtime-fetch';
+import { getRuntimeKey, initializeRuntimeEndpoint, subscribeRuntimeEndpointChanged } from '@snapyshock/ui/lib/runtime-switch';
+import { warmDesktopHostStatuses } from '@snapyshock/ui/lib/desktopHostStatus';
+import { restoreDesktopRelayRuntime } from '@snapyshock/ui/lib/desktopRelayRestore';
+import { getInjectedBootOutcome } from '@snapyshock/ui/lib/desktopBoot';
+import { configureRuntimeUrlResolver } from '@snapyshock/ui/lib/runtime-url';
+import { opencodeClient } from '@snapyshock/ui/lib/opencode/client';
+import { createWebAPIs } from './api';
+
+
+const HOST_STATUS_WARMUP_DELAY_MS = 3_000;
+
+const sameOrigin = (left: string, right: string): boolean => {
+  if (!left || !right) return false;
+  try {
+    return new URL(left).origin === new URL(right).origin;
+  } catch {
+    return false;
+  }
+};
+
+declare global {
+  interface Window {
+    __SNAPYSHOCK_API_BASE_URL__?: string;
+    __SNAPYSHOCK_CLIENT_TOKEN__?: string;
+    __SNAPYSHOCK_RUNTIME_HEADERS__?: Record<string, string>;
+    __SNAPYSHOCK_LOCAL_ORIGIN__?: string;
+    __SNAPYSHOCK_RELAY_HOST_ID__?: string;
+    __SNAPYSHOCK_EXPLICIT_RUNTIME__?: boolean;
+    __SNAPYSHOCK_RUNTIME_KEY__?: string;
+    __SNAPYSHOCK_WINDOW_RUNTIME__?: Omit<RuntimeBootstrapConfig, 'runtimeHeaders'> & { requestHeaders?: Record<string, string> };
+
+    __SNAPYSHOCK_DESKTOP__?: {
+      invoke?: (cmd: 'desktop_set_window_runtime_key', args: { runtimeKey: string; privateRelay: boolean }) => Promise<void>;
+    };
+  }
+}
+
+type RuntimeBootstrapConfig = {
+  apiBaseUrl: string;
+  clientToken: string;
+  localOrigin: string;
+  runtimeHeaders?: Record<string, string>;
+  relayHostId: string;
+  explicitRuntime: boolean;
+  runtimeKey: string;
+};
+
+export const readRuntimeBootstrapConfig = (): RuntimeBootstrapConfig => {
+  const packaged = window.__SNAPYSHOCK_WINDOW_RUNTIME__;
+  if (packaged) return { ...packaged, runtimeHeaders: packaged.requestHeaders };
+  const readString = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+
+  return {
+    apiBaseUrl: readString(window.__SNAPYSHOCK_API_BASE_URL__),
+    clientToken: readString(window.__SNAPYSHOCK_CLIENT_TOKEN__),
+    localOrigin: readString(window.__SNAPYSHOCK_LOCAL_ORIGIN__),
+    runtimeHeaders: window.__SNAPYSHOCK_RUNTIME_HEADERS__,
+    relayHostId: readString(window.__SNAPYSHOCK_RELAY_HOST_ID__),
+    explicitRuntime: window.__SNAPYSHOCK_EXPLICIT_RUNTIME__ === true,
+    runtimeKey: readString(window.__SNAPYSHOCK_RUNTIME_KEY__),
+  };
+};
+
+
+
+let desktopRelayRestoreReady: Promise<void> = Promise.resolve();
+export const getDesktopRelayRestoreReady = (): Promise<void> => desktopRelayRestoreReady;
+
+export const createConfiguredWebAPIs = () => {
+  const { apiBaseUrl, clientToken, localOrigin, runtimeHeaders, relayHostId, explicitRuntime, runtimeKey } = readRuntimeBootstrapConfig();
+  const bootOutcome = getInjectedBootOutcome();
+  const desktopHostId = relayHostId || (bootOutcome?.target === 'remote' ? bootOutcome.hostId : '');
+
+  const urls = configureRuntimeUrlResolver({
+    apiBaseUrl: apiBaseUrl || undefined,
+    realtimeBaseUrl: apiBaseUrl || undefined,
+  });
+  initializeRuntimeEndpoint({
+    apiBaseUrl,
+    runtimeKey: runtimeKey || (sameOrigin(apiBaseUrl, localOrigin) ? 'local' : (desktopHostId ? `host:${desktopHostId}` : null)),
+  });
+
+
+
+
+
+
+  const reportWindowRuntimeKey = (runtimeKey: string, privateRelay = false): void => {
+    const key = runtimeKey.trim();
+    const invoke = window.__SNAPYSHOCK_DESKTOP__?.invoke;
+    if (!key || !invoke) return;
+    void invoke('desktop_set_window_runtime_key', { runtimeKey: key, privateRelay }).catch(() => {});
+  };
+  reportWindowRuntimeKey(getRuntimeKey(), Boolean(relayHostId));
+  subscribeRuntimeEndpointChanged((detail) => reportWindowRuntimeKey(detail.runtimeKey, detail.privateRelay));
+  setRuntimeBearerToken(clientToken || null);
+  setRuntimeExtraHeaders(runtimeHeaders || null);
+
+
+  opencodeClient.reconnectToRuntimeBaseUrl();
+  void refreshRuntimeUrlAuthToken(apiBaseUrl || undefined).catch(() => {});
+  if (localOrigin && !sameOrigin(apiBaseUrl, localOrigin) && Object.keys(getRuntimeExtraHeadersSync()).length > 0) {
+    void refreshLocalRuntimeUrlAuthToken(localOrigin).catch(() => {});
+  }
+  installRuntimeFetchBridge();
+
+
+
+
+
+  const restoreRelayRuntime = (): Promise<void> => {
+
+
+    if (relayHostId) return restoreDesktopRelayRuntime(relayHostId, { reconnectActive: true });
+
+    if (explicitRuntime) return Promise.resolve();
+
+    return restoreDesktopRelayRuntime();
+  };
+  desktopRelayRestoreReady = Promise.race([
+    restoreRelayRuntime().catch(() => {}),
+
+    new Promise<void>((resolve) => { window.setTimeout(resolve, 10_000); }),
+  ]).then(() => {
+
+
+    opencodeClient.reconnectToRuntimeBaseUrl();
+  });
+
+
+
+
+  void desktopRelayRestoreReady.then(() => {
+    window.setTimeout(() => { void warmDesktopHostStatuses().catch(() => {}); }, HOST_STATUS_WARMUP_DELAY_MS);
+  });
+  return createWebAPIs({ urls });
+};

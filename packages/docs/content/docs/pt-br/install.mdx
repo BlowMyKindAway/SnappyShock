@@ -1,0 +1,58 @@
+---
+title: Instalação
+description: Instale o SnapyShock no desktop, na web, no VS Code ou no celular.
+---
+
+# Instalação
+
+Escolha o app que combina com o seu jeito de trabalhar:
+
+- app de desktop para macOS, Windows e Linux
+- app web executado pela CLI, que você pode instalar como um app de celular (um PWA)
+- extensão para VS Code, também para Cursor, Windsurf e Trae
+- apps móveis para iPhone e Android, em beta pública
+
+## Desktop
+
+Baixe a versão mais recente na [página de download](https://snapyshock.dev/download/) ou no [GitHub Releases](https://github.com/snapyshock/snapyshock/releases/latest) e abra. Para Linux há `.deb`, `.rpm` e AppImage.
+
+No macOS você pode instalar com Homebrew e no Windows com winget:
+
+```bash
+brew install --cask snapyshock
+winget install SnapyShock.SnapyShock
+```
+
+Os dois recebem cada versão Stable em poucas horas. Depois de instalado, o app se atualiza sozinho, igual a uma versão baixada.
+
+O app de desktop traz a própria cópia do [OpenCode](https://opencode.ai) (o agente de IA para código em que o SnapyShock roda), então não há mais nada para instalar.
+
+### Ao sair
+
+No macOS, no Windows e nas versões `.deb` e `.rpm` para Linux, o servidor roda como um processo próprio. Quando você sai do app, ele continua trabalhando: agentes, agendamentos, terminais e acesso remoto seguem, e o app abre na hora da próxima vez.
+
+- Para o servidor parar sempre que você sair do app, desative **Configurações → Geral → Continuar trabalhando ao sair**. Ao lado fica **Reiniciar o servidor**.
+- Para pará-lo só desta vez, escolha **Sair e parar o servidor** no menu do app ou no menu da bandeja.
+- Com **Iniciar o SnapyShock ao fazer login** também ativado, só o servidor inicia no login, sem janela nem ícone na bandeja. O macOS o lista como item em segundo plano nos itens de início dos Ajustes do Sistema.
+- No Monitor de Atividade ou no Gerenciador de Tarefas ele aparece como **SnapyShock Server**, ao lado de **OpenCode** e **SnapyShock Git**.
+
+A AppImage para o servidor quando o app fecha. Um administrador pode desativar o servidor em segundo plano para todos, veja [Segurança](/pt-br/security/).
+
+## Web + PWA
+
+O app web precisa do Node.js 24.14 ou mais recente na máquina onde ele roda. Ele já traz o servidor [OpenCode](https://opencode.ai) compatível integrado, então não é preciso instalar mais nada.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snapyshock/snapyshock/main/scripts/install.sh | bash
+snapyshock --ui-password be-creative-here
+```
+
+Abra a URL que a CLI mostra (normalmente `http://localhost:3000`). Você deve ver a lista de sessões do SnapyShock. Para deixá-lo à mão, use a opção "Instalar" na barra de endereço do navegador e adicione-o como app.
+
+## VS Code
+
+Instale o SnapyShock pelo [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=fedaykindev.snapyshock). Cursor, Windsurf e Trae instalam pelo [Open VSX](https://open-vsx.org/extension/FedaykinDev/snapyshock). A extensão precisa do [OpenCode](https://opencode.ai) instalado; depois, a visualização do SnapyShock abre na barra lateral.
+
+## Celular
+
+Instale o app de iPhone pelo TestFlight ou o app de Android pela versão mais recente e depois pareie-o com o seu computador. [Apps Móveis e PWA](/pt-br/mobile/) mostra os dois passos.

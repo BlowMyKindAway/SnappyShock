@@ -1,0 +1,27 @@
+import { selectCatalogLoadedForDirectory, useConfigStore } from '@/stores/useConfigStore';
+import { toConfigDirectoryKey } from '@/stores/config/directories';
+
+type ReadinessState = ReturnType<typeof useConfigStore.getState>;
+
+const holdsCatalog = (state: ReadinessState, resource: 'models' | 'agents', directory: string | undefined): boolean => {
+  const key = directory === undefined ? state.activeDirectoryKey : toConfigDirectoryKey(directory);
+  const scoped = key === state.activeDirectoryKey ? state : state.directoryScoped[key];
+  return ((resource === 'models' ? scoped?.providers : scoped?.agents)?.length ?? 0) > 0;
+};
+
+export function useOpenCodeReadiness(resource: 'models' | 'agents' = 'models', directory?: string, confirmedOnly = false) {
+  const connectionPhase = useConfigStore((s) => s.connectionPhase);
+  const lastDisconnectReason = useConfigStore((s) => s.lastDisconnectReason);
+  const isLoaded = useConfigStore((s) => selectCatalogLoadedForDirectory(s, resource, directory));
+  const holdsList = useConfigStore((s) => !(confirmedOnly && directory !== undefined) && holdsCatalog(s, resource, directory));
+  const isReady = isLoaded || holdsList;
+  const isUnavailable = !isReady && lastDisconnectReason === 'init_error';
+
+  return {
+    isReady,
+    isLoaded,
+    isLoading: !isReady && !isUnavailable,
+    isUnavailable,
+    connectionPhase,
+  };
+}

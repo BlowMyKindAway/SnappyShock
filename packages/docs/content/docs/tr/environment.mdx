@@ -1,0 +1,197 @@
+---
+title: Environment Değişkenleri
+description: Environment değişkenleriyle SnapyShock ve OpenCode entegrasyonunu yapılandırın.
+---
+
+# Environment Değişkenleri
+
+SnapyShock bu environment değişkenlerini başlangıçta okur. Başlangıç servisleri için `snapyshock startup enable` varsayılan olarak mevcut environment'ı anlık görüntü olarak kaydeder. Servisin kullanmasını istediğiniz değişkenleri değiştirdikten sonra bunu yeniden çalıştırın.
+
+## OpenCode, Git ve terminal için değişkenler
+
+OpenCode'a, Git'e, terminale ve [proje eylemlerine](/tr/project-actions/) API token'ı ya da veritabanı adresi gibi kendi değişkenlerinizi vermek için, bunları SnapyShock başlamadan önce export etmek yerine **Ayarlar → Genel → Ortam değişkenleri** bölümüne ekleyin. Değerler SnapyShock'ı çalıştıran makinede, veri dizinindeki `environment.json` dosyasında kalır ve onları yalnızca sizin kullanıcınız okuyabilir. Ayarlar bir değeri bir daha asla göstermez: değeri değiştirebilir ya da silebilirsiniz ama geri okuyamazsınız.
+
+- OpenCode bunları başlarken alır, bu yüzden bir değişiklikten sonra onu yeniden başlatın. Ayarlar bunun için bir düğme sunar.
+- `opencode service set env` ile ayarladığınız değişkenler de OpenCode'a ulaşır. Ayarlar'dakiler önceliklidir.
+- Git, terminal ve proje eylemleri bunları bir sonraki çalıştırmada alır.
+- SnapyShock'ın OpenCode'un kendisi için ayarladığı değişkenler, örneğin parolası ve yapılandırması, sizinkilerden önceliklidir.
+
+Bir proje kendi değişkenlerini ya da bunları yazdıran `direnv export json` gibi bir komutu **Ayarlar → Projeler** bölümünde ekleyebilir. [Projeler](/tr/projects/#proje-ortamı) sayfasına bakın.
+
+Bu değişkenler kendi başlattığınız bir OpenCode sunucusuna ulaşmaz ve VS Code eklentisinde böyle bir ayar yoktur. Aşağıdaki her şeyi SnapyShock başlangıçta kendisi okur.
+
+## SnapyShock sunucusu
+
+### `SNAPYSHOCK_HOST`
+
+SnapyShock web sunucusu için bind adresi. Diğer makinelerden erişime izin vermek için `0.0.0.0` kullanın.
+
+### `SNAPYSHOCK_LAN_URL`
+
+Ağınızdaki diğer cihazların SnapyShock'a ulaştığı adres, örneğin `http://192.168.1.20:3000`. Eşleştirme bağlantıları ve QR kodları, SnapyShock'ın kendi algıladığı adres yerine bunu sunar. Bu algılama yanlış olduğunda ayarlayın; örneğin Docker'da SnapyShock yalnızca konteynerin iç adresini görür.
+
+### `SNAPYSHOCK_UI_PASSWORD`
+
+Tarayıcı arayüzü için parola. Bunu localhost dışına bind ederken, tünel kullanırken ya da reverse proxy arkasında çalıştırırken kullanın.
+
+### `SNAPYSHOCK_UI_SESSION_TTL_HOURS`
+
+"Bu cihaza güven" kapalıyken tarayıcıdaki oturumun kaç saat geçerli kalacağı. Varsayılan `12`.
+
+### `SNAPYSHOCK_UI_TRUSTED_SESSION_TTL_DAYS`
+
+Güvendiğiniz bir cihazda oturumun kaç gün geçerli kalacağı. Varsayılan `7`.
+
+### `SNAPYSHOCK_API_ONLY`
+
+`true` ya da `1` olarak ayarlandığında SnapyShock'ı headless modda başlatır. API rotaları masaüstü ve mobil istemciler için açık kalır, ama tarayıcı arayüzü sunulmaz.
+
+### `SNAPYSHOCK_FRAME_ANCESTORS`
+
+SnapyShock'ı kendi sayfalarındaki bir çerçevede gösterebilecek origin'ler, boşlukla ayrılmış, örneğin `https://dash.example.com`. `*` her siteye izin verir. Varsayılan olarak yalnızca SnapyShock'ın kendisi ve masaüstü ile mobil uygulamaları onu gömebilir; böylece başka siteler düğmelerinin üstüne bir şey yerleştiremez.
+
+### `SNAPYSHOCK_TRUSTED_PROXIES`
+
+Başka bir makinede veya başka bir konteynerde çalışan ters proxy'lerin adresleri, virgülle ayrılmış olarak; örneğin `192.168.1.10` veya `172.18.0.0/16`. SnapyShock başarısız giriş denemelerini istemci başına sınırlar ve istemcinin adresini `X-Forwarded-For` başlığından yalnızca istek bu makineden ya da burada listelenen bir adresten geldiğinde okur. Listede olmayan bir proxy tek bir istemci sayılır; bu yüzden bir kişinin başarısız denemeleri, arkasındaki herkesin bir süre giriş yapamamasına yol açabilir.
+
+### `SNAPYSHOCK_DATA_DIR`
+
+SnapyShock veri dizinini geçersiz kılar. Varsayılan `~/.config/snapyshock`.
+
+### `SNAPYSHOCK_CHATS_DIR`
+
+SnapyShock'ın projesiz sohbetler için oluşturduğu yönetilen sohbet dizinlerinin yerini değiştirir. Varsayılan `~/.config/snapyshock/chats`. SnapyShock ve OpenCode farklı kullanıcılarla çalışıyorsa OpenCode sunucusunun okuyabileceği bir dizin belirtin. Mevcut sohbetler taşınmaz.
+
+### `SNAPYSHOCK_COMPRESS_API`
+
+API yanıt sıkıştırmasını kontrol eder. `true` ya da `1` ile zorla açın, `false` ya da `0` ile zorla kapatın.
+
+### `SNAPYSHOCK_SKIP_API_COMPRESSION`
+
+`true` ya da `1` olarak ayarlandığında API yanıt sıkıştırmasını kapatır. Bu ayar `SNAPYSHOCK_COMPRESS_API`'ye göre önceliklidir.
+
+### `SNAPYSHOCK_VERBOSE_REQUEST_LOGS`
+
+`true` ya da `1` olarak ayarlandığında ayrıntılı HTTP istek günlüklerini açar.
+
+### `SNAPYSHOCK_UPDATE_API_URL`
+
+Güncelleme kontrolü API uç noktasını geçersiz kılar. Çoğu kullanıcı bunu boş bırakmalıdır.
+
+### `SNAPYSHOCK_PACKAGE_MANAGER`
+
+Otomatik algılama yanlışsa, güncelleme işlemlerinin kullandığı package manager'ı zorlar.
+
+## Kullanım raporları
+
+### `DO_NOT_TRACK`
+
+`0` veya `false` dışında herhangi bir değere ayarlandığında, örneğin `DO_NOT_TRACK=1`, anonim kullanım raporunu kapatır. Güvenlik düzeltmeleri size ulaşsın diye güncelleme denetimleri çalışmaya devam eder, ama anonim kurulum kimliğini artık göndermez. Ayarlardaki **Anonim kullanım raporları gönder** seçeneği nedeniyle birlikte kapalı görünür.
+
+## Proxy
+
+### `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`
+
+SnapyShock’ın kendi giden isteklerini, örneğin kullanım limitlerini ve skill kataloglarını, bir proxy üzerinden gönderir. Küçük harfli adlar da çalışır. `NO_PROXY` içindeki sunucular doğrudan bağlanır; `localhost`, `127.0.0.1` ve `::1` her zaman doğrudan bağlanır, böylece oturum açma geri çağrıları ve yerel OpenCode sunucusu çalışmaya devam eder.
+
+**Ayarlar > Genel > Giden proxy**, SnapyShock kota ve kullanım sorguları, models.dev meta verileri, beceri katalogları (sistem kimliğini kullanan Git dahil) ve sunucu güncelleme kontrolleri için geçerlidir. Kimlik bilgisi veya yol içermeyen bir HTTP veya HTTPS proxy adresi girin. Yeni istekler hemen bu adresi kullanır ve proxy erişilemiyorsa başarısız olur. Başlangıç ortamına dönmek için alanı temizleyip kaydedin. Ayar mobil uygulamada, mobil web arayüzünde ve VS Code'da gizlenir.
+
+## OpenCode sunucusu
+
+### `OPENCODE_HOST`
+
+SnapyShock'ı mevcut bir OpenCode sunucusuna bağlar. Değer, açık bir port içeren ve path, query ya da hash içermeyen bir `http` ya da `https` origin'i olmalıdır. `OPENCODE_HOST`, `OPENCODE_PORT`'a göre önceliklidir.
+
+### `OPENCODE_PORT`
+
+OpenCode sunucu portunu ayarlar. Yönetilen OpenCode ile bu, yönetilen portu ister. `OPENCODE_SKIP_START=true` ile harici bir sunucuya o port üzerinden bağlanır.
+
+### `OPENCODE_SKIP_START`
+
+`true` olarak ayarlandığında SnapyShock'ın kendi OpenCode sunucusunu başlatmasını engeller.
+
+### `SNAPYSHOCK_OPENCODE_HOSTNAME`
+
+SnapyShock'ın yönettiği OpenCode sunucusu için bind hostname'i. Varsayılan `127.0.0.1`.
+
+### `SNAPYSHOCK_OPENCODE_HEALTH_TIMEOUT_MS`
+
+OpenCode sağlık kontrolünün milisaniye cinsinden zaman sınırı. Varsayılan değer `5000`.
+
+### `SNAPYSHOCK_OPENCODE_HEALTH_CONSECUTIVE_FAILURES`
+
+SnapyShock'ın hâlâ çalışan yönetilen OpenCode sürecini yeniden başlatmadan önce saydığı ardışık başarısız sağlık kontrolü sayısı. Varsayılan değer `20`. Meşgul oturumlar yeniden başlatmayı geciktirebilir.
+
+### `SNAPYSHOCK_OPENCODE_HEALTH_INTERVAL_MS`
+
+Yönetilen OpenCode sağlık kontrolü aralığını milisaniye cinsinden değiştirir. Sayılan hatalar arasındaki en kısa süreyi de belirler. Varsayılan değer `0`, sunucunun `15000` milisaniyelik aralığını korur.
+
+### `SNAPYSHOCK_OPENCODE_HEALTH_CACHE_MS`
+
+SnapyShock'ın yönetilen OpenCode sağlık kontrolü sonucunu, başarısız sonuçlar dahil, milisaniye cinsinden ne kadar süreyle yeniden kullandığı. Varsayılan değer `750`.
+
+### `OPENCODE_BINARY`
+
+SnapyShock'ın çalıştırması gereken `opencode` yürütülebilir dosyasının yolu.
+
+### `OPENCODE_CONFIG`
+
+Belirli bir OpenCode yapılandırma dosyasının yolu.
+
+### `OPENCODE_CONFIG_DIR`
+
+Agent'lar, skills, snippets ve config keşfi için belirli bir OpenCode yapılandırma dizininin yolu.
+
+### `OPENCODE_DATA_DIR`
+
+Yönetilen OpenCode sunucusu için özel veri dizini.
+
+### `OPENCODE_JWT_SECRET`
+
+UI kimlik doğrulama token'larını imzalamak için kullanılan gizli değer. Kalıcı servis dağıtımlarında uzun ve rastgele bir değer kullanın.
+
+## Terminal ve Git
+
+### `SNAPYSHOCK_TERMINAL_SHELL`
+
+SnapyShock terminal oturumları için kullanılan shell yürütülebilir dosyası.
+
+### `SNAPYSHOCK_GIT_BINARY`
+
+SnapyShock Git özelliklerinin kullandığı Git yürütülebilir dosyası.
+
+### `GIT_BINARY`
+
+Alternatif Git yürütülebilir dosyası geçersiz kılma değeri. SnapyShock'a özel yapılandırma için `SNAPYSHOCK_GIT_BINARY` tercih edin.
+
+### `SNAPYSHOCK_GIT_READ_CACHE_TTL_MS`
+
+Git destekli dosya okumaları için önbelleğin milisaniye cinsinden yaşam süresi. Hata ayıklarken bu önbelleği kapatmak için `0` verin.
+
+## Voice ve tunnels
+
+### `OPENAI_API_KEY`
+
+SnapyShock ses özelliklerinin doğrudan OpenAI'yi çağırırken kullandığı API anahtarı. Özel bir OpenAI uyumlu sunucuya asla gönderilmez: o sunucuya Ayarlar'da kendi anahtarını verin.
+
+### `SNAPYSHOCK_ALLOW_REMOTE_OPENAI_COMPAT_URLS`
+
+`true` ya da `1` olarak ayarlandığında voice özellikleri için uzak OpenAI uyumlu base URL'lere izin verir.
+
+### `NGROK_AUTHTOKEN`
+
+SnapyShock tunnel komutlarının kullandığı ngrok auth token. `ngrok config add-authtoken <token>` ile de yapılandırabilirsiniz.
+
+## Runtime yardımcıları
+
+### `BUN_BINARY`
+
+Daemon süreçleri başlatılırken SnapyShock'ın kullanması gereken Bun yürütülebilir dosyası.
+
+### `BUN_INSTALL`
+
+Bun kurulum kökü. SnapyShock bunu daemon başlangıcı ve güncellemeleri için `bin/bun` bulmakta kullanır.
+
+### `VITE_OPENCODE_URL`
+
+Vite ile derlenen web uygulaması için derleme zamanı API base URL'i. Çoğu kullanıcı bunu normal CLI ya da masaüstü kullanımında ayarlamamalıdır.

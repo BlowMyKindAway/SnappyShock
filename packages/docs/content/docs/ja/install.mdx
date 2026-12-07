@@ -1,0 +1,58 @@
+---
+title: インストール
+description: デスクトップ、Web、VS Code、スマートフォンに SnapyShock をインストールします。
+---
+
+# インストール
+
+作業スタイルに合ったアプリを選んでください。
+
+- macOS、Windows、Linux 用のデスクトップアプリ
+- CLI が動かす Web アプリ。スマートフォンアプリのようにインストールできます（PWA）
+- VS Code 拡張機能。Cursor、Windsurf、Trae でも使えます
+- iPhone と Android 用のモバイルアプリ（公開ベータ）
+
+## デスクトップ
+
+[ダウンロードページ](https://snapyshock.dev/download/)または [GitHub Releases](https://github.com/snapyshock/snapyshock/releases/latest) から最新版をダウンロードして開きます。Linux 向けには `.deb`、`.rpm`、AppImage があります。
+
+macOS では Homebrew、Windows では winget でもインストールできます。
+
+```bash
+brew install --cask snapyshock
+winget install SnapyShock.SnapyShock
+```
+
+どちらも Stable リリースから数時間以内に更新されます。インストール後は、ダウンロード版と同じようにアプリが自動で更新されます。
+
+デスクトップアプリには [OpenCode](https://opencode.ai)（SnapyShock の土台になっている AI コーディングエージェント）が同梱されているので、ほかに何もインストールする必要はありません。
+
+### 終了したあと
+
+macOS、Windows、Linux の `.deb` と `.rpm` 版では、サーバーが独立したプロセスとして動きます。アプリを終了してもサーバーは動き続けるので、エージェント、スケジュール、ターミナル、リモートアクセスは止まらず、次回はすぐにアプリが開きます。
+
+- アプリを終了するたびにサーバーも止めたい場合は、**設定 → 一般 → 終了後も動作を続ける** をオフにします。すぐ隣に **サーバーを再起動** があります。
+- 今回だけ止めるには、アプリのメニューかトレイのメニューで **終了してサーバーを停止** を選びます。
+- **ログイン時に SnapyShock を起動** もオンの場合、ログイン時にはウインドウもトレイアイコンもなく、サーバーだけが起動します。macOS ではシステム設定のログイン項目にバックグラウンド項目として表示されます。
+- アクティビティモニタやタスクマネージャーでは **SnapyShock Server** と表示され、**OpenCode** と **SnapyShock Git** も並びます。
+
+AppImage ではアプリを終了するとサーバーも止まります。管理者は全員のバックグラウンドサーバーをオフにできます。[セキュリティ](/ja/security/)を参照してください。
+
+## Web + PWA
+
+Web アプリを動かすマシンには Node.js 24.14 以降が必要です。対応する [OpenCode](https://opencode.ai) サーバーが同梱されているため、ほかにインストールする必要はありません。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snapyshock/snapyshock/main/scripts/install.sh | bash
+snapyshock --ui-password be-creative-here
+```
+
+CLI が表示した URL（通常は `http://localhost:3000`）を開きます。SnapyShock のセッション一覧が表示されれば準備完了です。すぐ開けるようにするには、ブラウザのアドレスバーにある「インストール」からアプリとして追加します。
+
+## VS Code
+
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=fedaykindev.snapyshock) から SnapyShock をインストールします。Cursor、Windsurf、Trae では [Open VSX](https://open-vsx.org/extension/FedaykinDev/snapyshock) からインストールします。拡張機能を使うには [OpenCode](https://opencode.ai) のインストールが必要です。インストール後、サイドバーに SnapyShock のビューが開きます。
+
+## モバイル
+
+iPhone アプリは TestFlight から、Android アプリは最新リリースからインストールし、コンピューターとペアリングします。手順は [モバイルアプリと PWA](/ja/mobile/) にあります。

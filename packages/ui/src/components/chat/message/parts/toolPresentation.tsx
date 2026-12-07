@@ -1,0 +1,144 @@
+import React from 'react';
+import { Icon } from "@/components/icon/Icon";
+import { GuestIcon } from '@/components/layout/GuestRailIcon';
+import { resolveGuestToolIcon } from '@/lib/guests/icon';
+import { opencodeNamespaceTool } from '@/lib/opencode/tools';
+import type { GuestToolRule } from '@/lib/guests/tool-presentation';
+import { getRuntimeUrlResolver } from '@/lib/runtime-url';
+import type { IconName } from '@/components/icon/icons';
+
+export const TOOL_ICON_CLASS = 'h-3.5 w-3.5 flex-shrink-0';
+
+export const resolveToolIcon = (toolName: string, presentation?: GuestToolRule | null): { icon: IconName; iconSrc?: string } => {
+    const guestIcon = presentation
+        ? resolveGuestToolIcon(presentation.guestId, presentation.icon, getRuntimeUrlResolver().authenticatedAsset)
+        : null;
+    return guestIcon ?? { icon: getToolIconName(toolName) };
+};
+
+export const getToolIcon = (toolName: string, presentation?: GuestToolRule | null) => {
+    const { icon, iconSrc } = resolveToolIcon(toolName, presentation);
+    return iconSrc
+        ? <GuestIcon icon={icon} iconSrc={iconSrc} className={TOOL_ICON_CLASS} />
+        : <Icon name={icon} className={TOOL_ICON_CLASS} />;
+};
+
+const getToolIconName = (toolName: string): IconName => {
+    const tool = toolName.toLowerCase();
+    if (tool === 'opencode' || opencodeNamespaceTool(tool)) {
+        return 'opencode';
+    }
+
+    if (tool === 'reasoning') {
+        return 'brain-ai-3';
+    }
+    if (tool === 'image-preview') {
+        return 'file-image';
+    }
+    if (tool === 'mermaid-preview') {
+        return 'file-list-2';
+    }
+    if (tool === 'edit' || tool === 'patch' || tool === 'str_replace' || tool === 'str_replace_based_edit_tool') {
+        return 'pencil';
+    }
+    if (tool === 'write' || tool === 'create' || tool === 'file_write') {
+        return 'file-edit';
+    }
+    if (tool === 'read' || tool === 'view' || tool === 'file_read' || tool === 'cat') {
+        return 'file-text';
+    }
+    if (tool === 'execute') {
+        return 'braces';
+    }
+    if (tool === 'shell' || tool === 'bash' || tool === 'cmd' || tool === 'terminal' || tool === 'shell_command') {
+        return 'terminal-box';
+    }
+    if (tool === 'ls' || tool === 'dir' || tool === 'list_files') {
+        return 'folder-6';
+    }
+    if (tool === 'search' || tool === 'grep' || tool === 'find' || tool === 'ripgrep') {
+        return 'menu-search';
+    }
+    if (tool === 'glob') {
+        return 'file-search';
+    }
+    if (tool === 'fetch' || tool === 'curl' || tool === 'wget' || tool === 'webfetch') {
+        return 'global';
+    }
+    if (
+        tool === 'web-search' ||
+        tool === 'websearch' ||
+        tool === 'search_web' ||
+        tool === 'codesearch' ||
+        tool === 'google' ||
+        tool === 'bing' ||
+        tool === 'duckduckgo' ||
+        tool === 'perplexity'
+    ) {
+        return 'global';
+    }
+    if (tool === 'structuredoutput' || tool === 'structured_output' || tool === 'todowrite') {
+        return 'list-check-2';
+    }
+    if (tool === 'skill') {
+        return 'book';
+    }
+    if (tool === 'subagent') {
+        return 'ai-agent';
+    }
+    if (tool === 'snapyshock') {
+        return 'snapyshock';
+    }
+    if (tool === 'linear' || tool.startsWith('linear_')) {
+        return 'linear';
+    }
+    if (tool === 'cloudflare' || tool.startsWith('cloudflare_') || tool === 'claudflare' || tool.startsWith('claudflare_')) {
+        return 'cloudflare';
+    }
+    if (tool === 'snapyshock_web') {
+        return 'global';
+    }
+    if (tool === 'snapyshock_schedule') {
+        return 'calendar-schedule';
+    }
+    if (tool === 'snapyshock_notify') {
+        return 'notification-3';
+    }
+    if (tool === 'snapyshock_actions') {
+        return 'play';
+    }
+    if (tool === 'snapyshock_usage') {
+        return 'bar-chart-2';
+    }
+    if (tool === 'snapyshock_render') {
+        return 'bar-chart-box';
+    }
+    if (tool === 'snapyshock_image') {
+        return 'image';
+    }
+    if (tool === 'snapyshock_secret') {
+        return 'shield-keyhole';
+    }
+    if (tool === 'snapyshock_knowledge') {
+        return 'sticky-note';
+    }
+    if (tool === 'snapyshock_memory') {
+        return 'brain-4';
+    }
+    if (tool === 'snapyshock_workflow') {
+        return 'flow-chart';
+    }
+    if (tool === 'question') {
+        return 'survey';
+    }
+    if (tool === 'plan_enter') {
+        return 'file-list-2';
+    }
+    if (tool === 'plan_exit') {
+        return 'task';
+    }
+    if (tool.startsWith('git')) {
+        return 'git-branch';
+    }
+    return 'tools';
+};

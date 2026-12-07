@@ -1,0 +1,35 @@
+services:
+  snapyshock:
+    image: ghcr.io/snapyshock/snapyshock:latest
+    # To build from this checkout instead of pulling the release image,
+    # uncomment build and run: docker compose up -d --build
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    container_name: snapyshock
+    ports:
+      - "3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/snapyshock:/home/snapyshock/.config/snapyshock
+      - ./data/opencode/share:/home/snapyshock/.local/share/opencode
+      - ./data/opencode/state:/home/snapyshock/.local/state/opencode
+      - ./data/opencode/config:/home/snapyshock/.config/opencode
+      - ./data/ssh:/home/snapyshock/.ssh
+      - ./workspaces:/home/snapyshock/workspaces
+    environment:
+      # Docker binds SnapyShock to 0.0.0.0 for port mapping, so UI auth is required.
+      # Set this before starting, for example:
+      #   SNAPYSHOCK_UI_PASSWORD="$(openssl rand -base64 24)" docker compose up -d
+      SNAPYSHOCK_UI_PASSWORD: ${SNAPYSHOCK_UI_PASSWORD:?Set SNAPYSHOCK_UI_PASSWORD before exposing SnapyShock through Docker}
+    # SNAPYSHOCK_HOST: 0.0.0.0  # Bind address (default in Docker entrypoint: 0.0.0.0)
+    # SNAPYSHOCK_TUNNEL_PROVIDER: cloudflare
+    # SNAPYSHOCK_TUNNEL_MODE: quick  # quick | managed-remote | managed-local
+    # SNAPYSHOCK_TUNNEL_HOSTNAME: app.example.com  # required for managed-remote
+    # SNAPYSHOCK_TUNNEL_TOKEN: your_cloudflare_token  # required for managed-remote
+    # SNAPYSHOCK_TUNNEL_CONFIG: /home/snapyshock/.cloudflared/config.yml  # optional for managed-local
+    # OPENCODE_HOST: http://172.17.0.1:4096 # Connect to external OpenCode server
+    # OPENCODE_SKIP_START: true # skip start opencode
+    # SNAPYSHOCK_OPENCODE_HOSTNAME: 0.0.0.0 # Bind OpenCode to all interfaces
+    restart: unless-stopped

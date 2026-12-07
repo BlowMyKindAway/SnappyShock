@@ -1,0 +1,73 @@
+# Permission modes
+
+## Purpose
+
+This module owns the per-session permission mode (Ask, Safety, Auto) for web, desktop and mobile runtimes and the OpenCode plugin that applies it. A session's mode is `metadata.permissions = { mode }` on its OpenCode record; OpenCode applies it inside its own `permission.evaluate` hook, so nothing answers permission requests from outside and a request that reaches a client waits for the user.
+
+VS Code keeps its own on/off policy in the extension host (see *UI ownership*); nothing here runs there.
+
+## Modes
+
+- `ask`: every request OpenCode's rules ask about waits for the user.
+- `safety`: shell, edit, webfetch and MCP calls always go to the safety net, other actions when the rules ask; the net's "do not ask" runs the action, anything else shows the request with the reason.
+- `auto`: nothing asks except a configured deny, which stays a deny in every mode.
+
+A session without a mode follows its nearest ancestor that has one; with none in the chain, OpenCode's rules decide alone (the same as `ask`).
+
+## Who writes the mode (`runtime.ts`)
+
+- The composer's shield, a draft's choice, `/btw`, review and fork flows write through the UI's `patchSessionMetadata`.
+- `setSessionMode` writes it for server callers: scheduled tasks (`execution.permissionAutoAccept` is Auto).
+- New top-level sessions get `permissionDefaultMode` (Settings → Sessions, as the administrator's policy leaves it, see *Administrator's limits*) on `session.created` when they carry no mode yet; a mode the creating flow wrote wins, `ask` writes nothing. Inside an isolated space the default comes from the file the host keeps current (`readDefaultMode`, "Default permission mode" in `../spaces/DOCUMENTATION.md`).
+- OpenCode copies a parent's metadata into a subagent. On `session.created` of a child, a copied mode equal to the parent's is removed, so the subagent follows the parent's later changes; a child created with a different mode keeps it.
+- A fork keeps the mode OpenCode copied. A fork without one (forked from a subagent that inherited) gets the effective mode of its source on `session.forked`.
+
+### One-time move of the modes stored in settings
+
+Before the modes lived in metadata, `permissionAutoAccept.sessions` in settings held them (booleans before the modes; `true` became `safety` when the old global safety-net switch was on, `auto` otherwise). On start and on each reconnect until done, every entry is written onto its session when the session has no mode of its own; a session that no longer exists is dropped; one OpenCode could not take stays for the next connect. The list left over is written back, so an emptied list is never read again.
+
+### Why the mode lives in session metadata and not in SnapyShock's settings
+
+The plugin reads the mode where OpenCode already is, on every evaluation, without the server; Auto then works with SnapyShock unreachable, a change applies from the next action even mid-turn, and the mode follows the session across clients. The server-side responder it replaced answered requests after they appeared, so a card flashed in Safety and Auto, and Safety only saw what the rules already asked about.
+
+### Why a subagent loses the copied mode and a fork keeps it
+
+A subagent is part of its parent's work, so it follows the parent's mode live. A fork is a new line of work from that point, so it keeps the mode it was made in.
+
+## Permission hook
+
+`hook.ts` is the OpenCode plugin that applies a session's mode inside OpenCode, in its `permission.evaluate` hook, before a request exists. It reads the mode from the session's `metadata.permissions.mode`, else from the nearest ancestor by `parentID` (or, for a session SnapyShock linked to a parent without one, `metadata.snapyshock.parentID`), on every evaluation, so a change applies from the next action. Without a mode anywhere in the chain it changes nothing. OpenCode settles `deny` before the hook runs, so a configured deny stays a deny in every mode.
+
+- `ask`: nothing changes.
+- `auto`: `ask` becomes `allow`, without the server.
+- `safety`: shell, edit, webfetch and MCP calls (an event whose `metadata.input` is an object) always go to the server, any other action only when OpenCode would ask. The server's `allow` allows, anything else asks with the server's `message` on the request. A server that cannot be reached, a failure, an answer that is not JSON or the 6-second timeout ask.
+
+When a session in the chain cannot be read, the mode is unknown: shell, edit, webfetch and MCP calls ask, other actions keep the configured effect.
+
+The plugin forwards the event as OpenCode gave it, `source` included, to `POST /api/snapyshock/permission-evaluate`, which checks the agent tool's callback token like the limit-failover route and hands it to the routing runtime's `evaluateHookPermission` (`../routing/DOCUMENTATION.md`). The managed OpenCode config always lists the plugin. The `snapyshock` plugin for an OpenCode the user started (`../opencode/external-plugin-bridge.ts`) carries the same hook and reaches the route through the bridge file's address and token. Unlike that plugin's tools, the hook stays on while no SnapyShock server owns the bridge file: the mode belongs to the session, so Auto still allows and Safety, with no safety net to ask, asks the user. It stays out of an OpenCode SnapyShock started (`SNAPYSHOCK_AGENT_TOOL_URL` set), where the managed plugin applies the mode.
+
+### Administrator's limits
+
+The policy file (`../enterprise-mode.ts`) can set `permissionModes`, the modes a session may use (Ask always among them), and `permissionDefaultMode`. A session whose mode is outside the set runs as Ask: the stored mode stays, and acts again once the policy allows it. Every reader applies the limits where it reads (`withAgentPolicy`): the default on `session.created`, the settings clients get, the default written into each isolated space. The plugin reads `permissionModes` itself, from the policy file paths baked into its source, on every evaluation: a missing file limits nothing, a file it cannot read or parse, or a `permissionModes` that is no list of modes, allows Ask only. Several files (inside a space the host's `permission-default.json` as well) allow what all of them allow. The plugin checks only `permissionModes` itself; for a file broken elsewhere, the server writes `broken-policy.json` next to the plugin with Ask only whenever it writes the plugin (start, and each policy change while it owns the managed config file), and the plugin counts it as one more limits file. The agent can delete that file, which only matters while the administrator's file is broken. Inside an isolated space the host's `permission-default.json` is writable by the agent like everything there (`../spaces/DOCUMENTATION.md`, *Default permission mode*), so the limit in a space holds against the user's clicks, not against the agent. The UI offers only the allowed modes and shows a stored other mode as Ask.
+
+### Why the plugin reads the policy file and not a copy the server keeps
+
+The agent can write the data directory, so a limits file kept there, like `settings.json`, could be loosened from inside a session. The policy file sits where only an administrator writes, and reading it per action holds the limit while SnapyShock is down and applies a policy change at the next action.
+
+### Why the plugin catches every failure and has its own timeout
+
+OpenCode gives the hook no timeout, and an error thrown in it fails the tool call. A Safety session that cannot reach its safety net asks the user instead. The timeout is 6 seconds and not the classifier's 4: the server reads the tool call (at most 1 second) before the classifier gets its own 4 seconds, and a plugin that gave up first would ask about an action the classifier allowed.
+
+### Why the server reads the tool call and not the plugin
+
+The hook's event carries the parts of a shell command OpenCode parsed (`git status`, `head -3`) without the connectors, and an edit's diff without the replaced text. The classifiers were measured on the full command. The plugin's session API cannot read a message; the server reads it through OpenCode's HTTP API within a few milliseconds while the call is still `running`.
+
+## UI ownership
+
+`packages/ui/src/stores/permissionStore.ts` reads a session's mode from its record in the sync stores (its own, else the nearest parent's) and writes it into the record's metadata; a click shows the new mode at once and the old one again if the write fails. The composer's shield cycles ask → safety → auto, skipping `safety` while no classification provider can run it. The shield stays on Ask and a click changes nothing in two cases, told apart by the delivery `/api/config/external-opencode-plugin` reports (`permissionModesLockOf` in `usePermissionHookStore`, read again when the window regains focus and when the locked shield is clicked): an OpenCode the user started on this computer without the SnapyShock plugin loaded (`none`), where the tooltip says where to add the plugin, and an OpenCode at an address that is not this computer (`remote`), which cannot load the plugin's hook from here, where the tooltip says the modes need OpenCode on this computer. A chat in an isolated space is never locked this way: the route describes the host's OpenCode, and the OpenCode inside a space is always managed by the server there, with the hook.
+
+VS Code does not run this server. Its extension host persists an on/off policy and answers in the foreground (`bridge-permission-auto-accept-runtime.ts`, `sync/vscode-permission-auto-accept.ts`), so VS Code has only `ask` and `auto`; the store keeps that path behind `isVSCodeRuntime()`.
+
+## Tests
+
+`runtime.test.js`: the default on new sessions, a creating flow's mode winning, a subagent's copied mode dropped and its own kept, a fork's mode, `setSessionMode`, and the move of stored modes (booleans, sessions gone, retry on reconnect, no write while OpenCode takes none). `hook.test.js` loads the generated plugin against a fake plugin context. `modes.test.js` covers the vocabulary.

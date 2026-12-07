@@ -1,0 +1,58 @@
+---
+title: Kurulum
+description: SnapyShock'ı masaüstüne, web'e, VS Code'a ya da telefonunuza kurun.
+---
+
+# Kurulum
+
+Çalışma biçiminize uyan uygulamayı seçin:
+
+- macOS, Windows ve Linux için masaüstü uygulaması
+- CLI tarafından çalıştırılan web uygulaması, bunu telefon uygulaması gibi yükleyebilirsiniz, yani PWA
+- VS Code eklentisi, Cursor, Windsurf ve Trae için de
+- iPhone ve Android için mobil uygulamalar, açık betada
+
+## Masaüstü
+
+En son sürümü [indirme sayfasından](https://snapyshock.dev/download/) ya da [GitHub Releases](https://github.com/snapyshock/snapyshock/releases/latest) üzerinden indirip açın. Linux için `.deb`, `.rpm` ve AppImage paketleri var.
+
+macOS'ta Homebrew ile, Windows'ta winget ile de kurabilirsiniz:
+
+```bash
+brew install --cask snapyshock
+winget install SnapyShock.SnapyShock
+```
+
+İkisi de her Stable sürümü birkaç saat içinde alır. Kurulumdan sonra uygulama, indirilen sürümde olduğu gibi kendini günceller.
+
+Masaüstü uygulaması kendi [OpenCode](https://opencode.ai) kopyasıyla gelir (SnapyShock'ın üzerinde çalıştığı yapay zekâ kodlama agent'ı), bu yüzden başka bir şey kurmanız gerekmez.
+
+### Çıktığınızda
+
+macOS, Windows ve Linux'un `.deb` ile `.rpm` sürümlerinde sunucu kendi sürecinde çalışır. Uygulamadan çıktığınızda çalışmaya devam eder: ajanlar, zamanlanmış görevler, terminaller ve uzaktan erişim sürer, uygulama da bir dahaki sefere hemen açılır.
+
+- Sunucunun uygulamadan her çıkışta durması için **Ayarlar → Genel → Çıktıktan sonra çalışmaya devam et** seçeneğini kapatın. Hemen yanında **Sunucuyu yeniden başlat** var.
+- Yalnızca bu seferlik durdurmak için uygulama menüsünden veya tepsi menüsünden **Çık ve sunucuyu durdur**'u seçin.
+- **Oturum açtığınızda SnapyShock'ı başlat** da açıksa oturum açılırken pencere ve tepsi simgesi olmadan yalnızca sunucu başlar. macOS onu Sistem Ayarları'ndaki giriş öğelerinde arka plan öğesi olarak gösterir.
+- Etkinlik Monitörü'nde veya Görev Yöneticisi'nde **SnapyShock Server** olarak, **OpenCode** ve **SnapyShock Git** ile birlikte görünür.
+
+AppImage, uygulama kapandığında sunucuyu durdurur. Bir yönetici arka plan sunucusunu herkes için kapatabilir, bkz. [Güvenlik](/tr/security/).
+
+## Web + PWA
+
+Web uygulaması, çalıştığı makinede Node.js 24.14 ya da daha yenisini gerektirir. Uyumlu [OpenCode](https://opencode.ai) sunucusunu içinde getirir, bu yüzden başka bir şey kurmanız gerekmez.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snapyshock/snapyshock/main/scripts/install.sh | bash
+snapyshock --ui-password be-creative-here
+```
+
+CLI'ın yazdırdığı URL'yi açın (genellikle `http://localhost:3000`). SnapyShock oturum listesini görmelisiniz. Elinizin altında olması için tarayıcının adres çubuğundaki "Yükle" seçeneğiyle uygulama olarak ekleyin.
+
+## VS Code
+
+SnapyShock'ı [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=fedaykindev.snapyshock) üzerinden kurun. Cursor, Windsurf ve Trae onu [Open VSX](https://open-vsx.org/extension/FedaykinDev/snapyshock) üzerinden kurar. Eklenti için [OpenCode](https://opencode.ai) kurulu olmalıdır; ardından SnapyShock görünümü kenar çubuğunda açılır.
+
+## Mobil
+
+iPhone uygulamasını TestFlight ile ya da Android uygulamasını en son sürümden kurun, ardından bilgisayarınızla eşleştirin. [Mobil Uygulamalar ve PWA](/tr/mobile/) her iki adımı da anlatır.

@@ -1,0 +1,58 @@
+---
+title: Installeren
+description: Installeer SnapyShock op de desktop, op het web, in VS Code of op uw telefoon.
+---
+
+# Installeren
+
+Kies de app die past bij hoe u werkt:
+
+- als desktopapp voor macOS, Windows en Linux
+- als webapp via de CLI, ook te installeren als app op uw telefoon via een PWA
+- als VS Code-extensie, ook voor Cursor, Windsurf en Trae
+- als mobiele app voor iPhone en Android, in openbare bèta
+
+## Desktop
+
+Download de nieuwste versie van de [downloadpagina](https://snapyshock.dev/download/) of van [GitHub Releases](https://github.com/snapyshock/snapyshock/releases/latest) en open die. Voor Linux zijn er `.deb`, `.rpm` en AppImage.
+
+Op macOS kun je het installeren met Homebrew, op Windows met winget:
+
+```bash
+brew install --cask snapyshock
+winget install SnapyShock.SnapyShock
+```
+
+Beide krijgen elke Stable-release binnen een paar uur. Na de installatie werkt de app zichzelf bij, net als een gedownloade versie.
+
+De desktopapp heeft een eigen exemplaar van [OpenCode](https://opencode.ai) aan boord (de AI-codeeragent waarop SnapyShock draait), dus u hoeft verder niets te installeren.
+
+### Na het stoppen
+
+Op macOS, Windows en de Linux-builds `.deb` en `.rpm` draait de server als eigen proces. Als u de app stopt, blijft hij werken: agents, planningen, terminals en externe toegang gaan door, en de app opent de volgende keer meteen.
+
+- Wilt u dat de server telkens met de app stopt, zet dan **Instellingen → Algemeen → Blijven werken na het stoppen** uit. Ernaast staat **Server herstarten**.
+- Om hem één keer te stoppen kiest u **Stoppen en server stoppen** in het app-menu of het systeemvakmenu.
+- Staat **SnapyShock starten bij aanmelden** ook aan, dan start bij het aanmelden alleen de server, zonder venster en zonder pictogram in het systeemvak. macOS toont hem als achtergrondonderdeel bij de inloguitvoering in Systeeminstellingen.
+- In Activiteitenweergave of Taakbeheer staat hij als **SnapyShock Server**, naast **OpenCode** en **SnapyShock Git**.
+
+De AppImage stopt de server wanneer de app stopt. Een beheerder kan de achtergrondserver voor iedereen uitzetten, zie [Beveiliging](/nl/security/).
+
+## Web en PWA
+
+De webapp heeft Node.js 24.14 of nieuwer nodig op de machine waarop hij draait. De bijbehorende [OpenCode](https://opencode.ai)-server wordt meegeleverd, dus er hoeft verder niets te worden geïnstalleerd.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snapyshock/snapyshock/main/scripts/install.sh | bash
+snapyshock --ui-password be-creative-here
+```
+
+Open de URL die de CLI toont (meestal `http://localhost:3000`). U ziet dan de sessielijst van SnapyShock. Wilt u hem bij de hand hebben, gebruik dan de optie "Installeren" in de adresbalk van de browser en voeg hem toe als app.
+
+## VS Code
+
+Installeer SnapyShock vanuit de [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=fedaykindev.snapyshock). Cursor, Windsurf en Trae installeren hem vanuit [Open VSX](https://open-vsx.org/extension/FedaykinDev/snapyshock). De extensie heeft een geïnstalleerde [OpenCode](https://opencode.ai) nodig; daarna opent de SnapyShock-weergave in de zijbalk.
+
+## Mobiel
+
+Installeer de iPhone-app via TestFlight of de Android-app uit de nieuwste release en koppel hem daarna aan uw computer. [Mobiele apps en PWA](/nl/mobile/) beschrijft beide stappen.

@@ -1,0 +1,58 @@
+---
+title: 安装
+description: 在桌面、Web、VS Code 或手机上安装 SnapyShock。
+---
+
+# 安装
+
+选择适合你工作方式的应用：
+
+- 面向 macOS、Windows 和 Linux 的桌面应用
+- 由 CLI 运行的 Web 应用，可以像手机应用一样安装（即 PWA）
+- VS Code 扩展，也适用于 Cursor、Windsurf 和 Trae
+- 面向 iPhone 和 Android 的移动应用，处于公开测试阶段
+
+## 桌面
+
+从[下载页面](https://snapyshock.dev/download/)或 [GitHub Releases](https://github.com/snapyshock/snapyshock/releases/latest) 下载最新版本并打开。Linux 版本提供 `.deb`、`.rpm` 和 AppImage。
+
+在 macOS 上可以用 Homebrew 安装，在 Windows 上可以用 winget 安装：
+
+```bash
+brew install --cask snapyshock
+winget install SnapyShock.SnapyShock
+```
+
+两者都会在 Stable 版本发布后几小时内更新。安装后，应用会像下载的版本一样自动更新。
+
+桌面应用自带一份 [OpenCode](https://opencode.ai)（SnapyShock 所基于的 AI 编程智能体），无需另外安装。
+
+### 退出之后
+
+在 macOS、Windows 以及 Linux 的 `.deb` 和 `.rpm` 版本上，服务器作为独立进程运行。退出应用后它会继续工作：代理、计划任务、终端和远程访问不会中断，下次打开应用也会立即可用。
+
+- 如果希望服务器随应用一起停止，请关闭 **设置 → 通用 → 退出后继续工作**。旁边还有 **重启服务器**。
+- 如果只想停止这一次，请在应用菜单或托盘菜单中选择 **退出并停止服务器**。
+- 如果同时开启了 **登录时启动 SnapyShock**，登录时只启动服务器，不打开窗口，也没有托盘图标。macOS 会在系统设置的“登录项”中将其列为后台项目。
+- 在活动监视器或任务管理器中，它显示为 **SnapyShock Server**，旁边是 **OpenCode** 和 **SnapyShock Git**。
+
+AppImage 版本会在应用退出时停止服务器。管理员可以为所有人关闭后台服务器，参见[安全](/zh-cn/security/)。
+
+## Web + PWA
+
+Web 应用需要在运行它的机器上安装 Node.js 24.14 或更高版本。它已内置匹配的 [OpenCode](https://opencode.ai) 服务器，无需额外安装其他组件。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snapyshock/snapyshock/main/scripts/install.sh | bash
+snapyshock --ui-password be-creative-here
+```
+
+打开 CLI 输出的 URL（通常是 `http://localhost:3000`），你应该能看到 SnapyShock 的会话列表。想随时打开的话，可以用浏览器地址栏里的“安装”选项把它添加为应用。
+
+## VS Code
+
+从 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=fedaykindev.snapyshock) 安装 SnapyShock。Cursor、Windsurf 和 Trae 从 [Open VSX](https://open-vsx.org/extension/FedaykinDev/snapyshock) 安装。扩展需要已安装 [OpenCode](https://opencode.ai)，之后 SnapyShock 视图会出现在侧边栏中。
+
+## 移动应用
+
+通过 TestFlight 安装 iPhone 应用，或从最新版本下载 Android 应用，然后将它与你的电脑配对。[移动应用与 PWA](/zh-cn/mobile/) 介绍了这两个步骤。
