@@ -1,0 +1,56 @@
+name: Windows update manifests
+
+# Rebuilds latest.yml and latest-arm64.yml for a published release from the
+# installers already attached to it, for a release whose Windows manifests never
+# landed. Normal releases finish them in the run that built the installers.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to repair, e.g. v2.9.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  manifests:
+    name: Rebuild Windows manifests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build the manifests from the released installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          RELEASE_ID=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .id)
+          echo "release $TAG id=$RELEASE_ID version=$VERSION"
+          LATEST_YML_DIR="$RUNNER_TEMP/latest-yml" \
+          WINDOWS_FROM_RELEASE=1 \
+          MANIFEST_PLATFORMS=windows \
+          RELEASE_ID="$RELEASE_ID" \
+          GITHUB_TOKEN="$GH_TOKEN" \
+          SNAPYSHOCK_VERSION="$VERSION" \
+          node packages/electron/scripts/finalize-latest-yml.mjs
+
+      - name: Attach the manifests to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$RUNNER_TEMP/latest.yml" "$RUNNER_TEMP/latest-arm64.yml" --clobber
+          gh release view "$TAG" --json assets \
+            --jq '.assets[] | select(.name == "latest.yml" or .name == "latest-arm64.yml") | "\(.name) \(.size) bytes"'

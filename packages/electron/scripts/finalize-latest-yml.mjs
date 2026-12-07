@@ -99,9 +99,23 @@ const manifestFromReleaseAsset = async (assets, name, token) => {
 
 const output = {};
 
+// Each platform's manifest is normally finished in one run, right after both
+// builds. MANIFEST_PLATFORMS lets a run finish one platform's manifests on its
+// own, for a release whose other platform was built earlier or failed.
+const requestedPlatforms = new Set(
+  (process.env.MANIFEST_PLATFORMS || 'windows,mac').split(',').map((value) => value.trim()).filter(Boolean),
+);
+for (const platform of requestedPlatforms) {
+  if (platform !== 'windows' && platform !== 'mac') {
+    throw new Error(`Unsupported MANIFEST_PLATFORMS entry ${JSON.stringify(platform)}. Supported platforms: windows, mac.`);
+  }
+}
+
 const windowsFromRelease = process.env.WINDOWS_FROM_RELEASE === '1';
 
-if (windowsFromRelease) {
+if (!requestedPlatforms.has('windows')) {
+  // The Windows manifests are finished by the run that built those installers.
+} else if (windowsFromRelease) {
   const releaseId = process.env.RELEASE_ID;
   const token = process.env.GITHUB_TOKEN;
   if (!releaseId || !token) throw new Error('RELEASE_ID and GITHUB_TOKEN are required to read the Windows installers');
@@ -122,17 +136,19 @@ if (windowsFromRelease) {
   output['latest-arm64.yml'] = serialize(winArm64);
 }
 
-const macX64 = await read('latest-yml-x86_64-apple-darwin', 'latest-mac.yml');
-const macArm64 = await read('latest-yml-aarch64-apple-darwin', 'latest-mac.yml');
-if (!macX64 || !macArm64) {
-  throw new Error('Both x64 and arm64 macOS update manifests are required');
+if (requestedPlatforms.has('mac')) {
+  const macX64 = await read('latest-yml-x86_64-apple-darwin', 'latest-mac.yml');
+  const macArm64 = await read('latest-yml-aarch64-apple-darwin', 'latest-mac.yml');
+  if (!macX64 || !macArm64) {
+    throw new Error('Both x64 and arm64 macOS update manifests are required');
+  }
+  output['latest-mac.yml'] = serialize({
+    version: macArm64.version,
+    minimumSystemVersion: MAC_MINIMUM_DARWIN_VERSION,
+    files: [...macArm64.files, ...macX64.files],
+    releaseDate: macArm64.releaseDate,
+  });
 }
-output['latest-mac.yml'] = serialize({
-  version: macArm64.version,
-  minimumSystemVersion: MAC_MINIMUM_DARWIN_VERSION,
-  files: [...macArm64.files, ...macX64.files],
-  releaseDate: macArm64.releaseDate,
-});
 
 const tag = `v${version}`;
 const tmp = process.env.RUNNER_TEMP || '/tmp';
