@@ -1,0 +1,72 @@
+name: Build Signed Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: |
+          npm install -g pnpm
+          pnpm install --no-frozen-lockfile
+
+      - name: Build web & sync Capacitor Android
+        run: |
+          bun run --cwd packages/mobile sync
+
+      - name: Generate release keystore
+        run: |
+          keytool -genkey -v -keystore packages/mobile/android/app/snapyshock-release.keystore \
+            -alias snapyshock -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass snapyshock123 -keypass snapyshock123 \
+            -dname "CN=SnapyShock, OU=Mobile, O=SnapyShock, L=Unknown, S=Unknown, C=US"
+
+      - name: Build & sign Android APK
+        run: |
+          cd packages/mobile/android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -V | tail -n 1)
+          $APKSIGNER sign --ks app/snapyshock-release.keystore \
+            --ks-pass pass:snapyshock123 --key-pass pass:snapyshock123 \
+            --out app/build/outputs/apk/release/SnapyShock-signed.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapyShock-Android-APK
+          path: packages/mobile/android/app/build/outputs/apk/release/SnapyShock-signed.apk
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: packages/mobile/android/app/build/outputs/apk/release/SnapyShock-signed.apk
