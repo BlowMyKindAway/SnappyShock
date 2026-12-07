@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  CANARY_MIRROR_UPDATER_FEED,
   CANARY_UPDATER_FEED,
-  MIRROR_FAILURE_BACKOFF_MS,
   PRODUCTION_UPDATER_FEED,
-  STABLE_MIRROR_UPDATER_FEED,
   pickUpdaterSource,
   isCanaryVersion,
   isUpdateChannel,
@@ -103,16 +100,15 @@ test('invalid URLs fall back to the production feed even with both test gates', 
   }
 });
 
-test('both channels read the mirror, and GitHub for an hour after the mirror failed', () => {
-  const now = 10 * MIRROR_FAILURE_BACKOFF_MS;
-  assert.equal(pickUpdaterSource({ now }), 'mirror');
-  assert.equal(pickUpdaterSource({ mirrorFailedAt: now - 1000, now }), 'github');
-  assert.equal(pickUpdaterSource({ mirrorFailedAt: now - MIRROR_FAILURE_BACKOFF_MS, now }), 'mirror');
-  assert.equal(resolveUpdaterFeed({ channel: 'stable', source: 'mirror' }), STABLE_MIRROR_UPDATER_FEED);
-  assert.equal(resolveUpdaterFeed({ channel: 'canary', source: 'mirror' }), CANARY_MIRROR_UPDATER_FEED);
+// downloads.snapyshock.dev does not exist for this repository (the whole domain
+// is unregistered), so a mirror source would aim every check at a host that
+// cannot answer. Both channels read the GitHub release instead.
+test('both channels read the GitHub release, because this build has no mirror', () => {
+  assert.equal(pickUpdaterSource(), 'github');
+  assert.equal(resolveUpdaterFeed({ channel: 'stable' }), PRODUCTION_UPDATER_FEED);
+  assert.equal(resolveUpdaterFeed({ channel: 'canary' }), CANARY_UPDATER_FEED);
   assert.equal(resolveUpdaterFeed({ channel: 'stable', source: 'github' }), PRODUCTION_UPDATER_FEED);
   assert.equal(resolveUpdaterFeed({ channel: 'canary', source: 'github' }), CANARY_UPDATER_FEED);
-  assert.equal(STABLE_MIRROR_UPDATER_FEED.url, 'https://downloads.snapyshock.dev/desktop/stable/');
-  assert.equal(CANARY_MIRROR_UPDATER_FEED.url, 'https://downloads.snapyshock.dev/desktop/canary/');
+  // The loopback fixture still wins on either channel, whatever the source.
   assert.equal(resolveUpdaterFeed({ environment: overrideEnvironment, testBuild: true, channel: 'stable', source: 'mirror' }).url, overrideEnvironment.SNAPYSHOCK_UPDATER_E2E_URL);
 });
