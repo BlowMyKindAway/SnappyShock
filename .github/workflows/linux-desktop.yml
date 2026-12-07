@@ -1,0 +1,113 @@
+name: Release Linux (AppImage, deb, rpm)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  linux-desktop:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux packages are built natively, so each architecture gets its own
+          # host: packages/electron/scripts/target-architecture.mjs rejects a
+          # target that differs from the host architecture.
+          - arch: x64
+            runner: ubuntu-24.04
+            rust_target: x86_64-unknown-linux-gnu
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+    env:
+      SNAPYSHOCK_TARGET_ARCH: ${{ matrix.arch }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          # rpmbuild for the .rpm target; electron-builder ships its own fpm.
+          sudo apt-get install -y rpm
+
+      - name: Install Rust for the notification helper
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustup target add ${{ matrix.rust_target }}
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: electron-${{ matrix.arch }}-${{ hashFiles('bun.lock') }}
+
+      - name: Install dependencies
+        # Release builds install exactly the committed dependency set.
+        run: bun install --frozen-lockfile
+
+      - name: Build AppImage, deb and rpm
+        # --publish never: the release job attaches the artifacts, so a build
+        # never opens a second release for the same tag.
+        run: bun run --cwd packages/electron package -- --publish never
+
+      - name: Verify the AppImage
+        run: bun run --cwd packages/electron verify:linux-appimage
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapyShock-Linux-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            packages/electron/dist/*.AppImage
+            packages/electron/dist/*.deb
+            packages/electron/dist/*.rpm
+            packages/electron/dist/latest-linux*.yml
+            packages/electron/dist/*.blockmap
+
+  attach-to-release:
+    name: Attach Linux builds to the release
+    needs: linux-desktop
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: SnapyShock-Linux-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Attach artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          # update manifests (latest-linux.yml, latest-linux-arm64.yml) land with
+          # the packages so electron-updater can read them from the release.
+          fail_on_unmatched_files: true
