@@ -544,8 +544,11 @@ export const createTunnelRoutesRuntime = (dependencies: TunnelRoutesDependencies
       if (isEnterpriseMode()) {
         return res.status(403).json({ ok: false, code: 'enterprise_mode', error: TUNNEL_BLOCKED_ERROR });
       }
-      if (!hasUiPassword) {
-        return res.status(403).json({ ok: false, code: 'ui_password_required', error: 'A UI password is required before starting a public tunnel. Restart SnapyShock with --ui-password.' });
+      const bodyPassword = isText((_req?.body as { uiPassword?: unknown } | undefined)?.uiPassword)
+        ? String((_req?.body as { uiPassword?: string }).uiPassword).trim()
+        : '';
+      if (!hasUiPassword && !bodyPassword) {
+        return res.status(403).json({ ok: false, code: 'ui_password_required', error: 'A UI password is required before starting a public tunnel. Enter a UI password above or restart SnapyShock with --ui-password.' });
       }
       try {
         const settings = await readSettingsFromDiskMigrated();

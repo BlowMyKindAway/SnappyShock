@@ -864,6 +864,8 @@ export const TunnelSettings: React.FC = () => {
     event.target.value = '';
   }, [managedLocalConfigExtensionError, saveTunnelSettings]);
 
+  const [uiPasswordInput, setUiPasswordInput] = React.useState('');
+
   const handleStart = React.useCallback(async () => {
     setErrorMessage(null);
     setApprovalUrl(null);
@@ -911,6 +913,7 @@ export const TunnelSettings: React.FC = () => {
           ...(tunnelMode === 'managed-remote' && managedRemoteTunnelHostname ? { managedRemoteTunnelHostname } : {}),
           ...(tunnelMode === 'managed-remote' && managedRemoteTunnelToken ? { managedRemoteTunnelToken } : {}),
           ...(tunnelMode === 'managed-local' && managedLocalConfigPath ? { configPath: managedLocalConfigPath } : {}),
+          ...(uiPasswordInput.trim() ? { uiPassword: uiPasswordInput.trim() } : {}),
           httpsPort: selectedHttpsPort ?? undefined,
         }),
       });
@@ -1666,6 +1669,16 @@ export const TunnelSettings: React.FC = () => {
                 </p>
               </div>
             )}
+
+            <SettingsFieldRow label="UI Password (for Desktop tunnel)">
+              <Input
+                type="password"
+                value={uiPasswordInput}
+                onChange={(e) => setUiPasswordInput(e.target.value)}
+                placeholder="Enter a UI password if not started with --ui-password"
+                className="h-8 max-w-xs"
+              />
+            </SettingsFieldRow>
 
             <Button
               size="sm"

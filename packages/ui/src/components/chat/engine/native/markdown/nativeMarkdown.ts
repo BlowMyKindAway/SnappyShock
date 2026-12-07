@@ -1,7 +1,66 @@
 import { createElement } from 'react';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 import {
   type HighlightResult, type PluginConfig, type StreamdownProps,
 } from 'streamdown';
+
+const mdParser = unified().use(remarkParse).use(remarkGfm);
+
+const mdastToHast = (node: any): any => {
+  if (!node) return null;
+  switch (node.type) {
+    case 'root':
+      return { type: 'root', children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'text':
+      return { type: 'text', value: node.value ?? '' };
+    case 'break':
+      return { type: 'element', tagName: 'br', properties: {}, children: [] };
+    case 'thematicBreak':
+      return { type: 'element', tagName: 'hr', properties: {}, children: [] };
+    case 'paragraph':
+      return { type: 'element', tagName: 'p', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'heading':
+      return { type: 'element', tagName: `h${node.depth || 1}`, properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'strong':
+      return { type: 'element', tagName: 'strong', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'emphasis':
+      return { type: 'element', tagName: 'em', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'delete':
+      return { type: 'element', tagName: 'del', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'blockquote':
+      return { type: 'element', tagName: 'blockquote', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'list':
+      return { type: 'element', tagName: node.ordered ? 'ol' : 'ul', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'listItem':
+      return { type: 'element', tagName: 'li', properties: {}, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    case 'inlineCode':
+      return { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: node.value ?? '' }] };
+    case 'code':
+      return {
+        type: 'element',
+        tagName: 'pre',
+        properties: {},
+        children: [{
+          type: 'element',
+          tagName: 'code',
+          properties: node.lang ? { className: [`language-${node.lang}`] } : {},
+          children: [{ type: 'text', value: node.value ?? '' }],
+        }],
+      };
+    case 'link':
+      return { type: 'element', tagName: 'a', properties: { href: node.url ?? '' }, children: (node.children ?? []).map(mdastToHast).filter(Boolean) };
+    default:
+      if (Array.isArray(node.children)) {
+        return { type: 'element', tagName: 'span', properties: {}, children: node.children.map(mdastToHast).filter(Boolean) };
+      }
+      if (typeof node.value === 'string') {
+        return { type: 'text', value: node.value };
+      }
+      return null;
+  }
+};
 
 const hasIncompleteCodeFence = (text: string): boolean => {
   const matches = text.match(/```/g);
@@ -9,14 +68,17 @@ const hasIncompleteCodeFence = (text: string): boolean => {
 };
 const prepareStreamingMarkdown = (text: string, _repair?: unknown): string => text;
 const suppressMarkdownCaret = <T,>(node: T): T => node;
-const parseMarkdownTree = (text: string, _opts?: unknown) => ({
-  type: 'root',
-  children: text
-    ? [{ type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: text }] }]
-    : ([] as unknown[]),
-});
-const renderMarkdownTree = (tree: { value?: string; children?: Array<{ value?: string }> }, _opts?: unknown) => {
-  const text = tree?.children?.[0]?.value ?? tree?.value ?? '';
+const parseMarkdownTree = (text: string, _opts?: unknown) => {
+  if (!text) return { type: 'root', children: [] as unknown[] };
+  try {
+    return mdastToHast(mdParser.parse(text));
+  } catch {
+    return { type: 'root', children: [{ type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: text }] }] };
+  }
+};
+const renderMarkdownTree = (tree: { type?: string; value?: string; children?: unknown[] }, ..._rest: unknown[]) => {
+  const first = tree?.children?.[0] as { value?: string } | undefined;
+  const text = first?.value ?? tree?.value ?? '';
   return createElement('div', { className: 'whitespace-pre-wrap break-words' }, text);
 };
 import type { Element as HastElement } from 'hast';
