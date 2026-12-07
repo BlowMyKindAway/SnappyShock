@@ -87,7 +87,8 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
       {
         id: 'relayUrl',
         labelKey: 'integrationsCatalog.input.relayUrl',
-        placeholder: 'https://your-relay.up.railway.app',
+        placeholder: 'https://ssimggen.onrender.com',
+        defaultValue: 'https://ssimggen.onrender.com',
         required: true,
       },
       {
