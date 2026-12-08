@@ -153,6 +153,24 @@ describe('parseManifest', () => {
     expect(result).toMatchObject({ ok: false, code: 'unsupported-api-version' });
   });
 
+  test('reads a legacy openchamber package envelope', () => {
+    const result = parseManifestJson(JSON.stringify({
+      version: '1.6.0',
+      openchamber: { ...validBlock, engines: { openchamber: '>=2.3.3' } },
+    }));
+    expect(result).toMatchObject({ ok: true, version: '1.6.0' });
+    if (result.ok) expect(result.manifest.contributes.panel?.id).toBe('acme-hello');
+  });
+
+  test('takes only engines.snapyshock from a legacy envelope', () => {
+    const json = JSON.stringify({
+      version: '1.6.0',
+      openchamber: { ...validBlock, engines: { openchamber: '>=2.3.3', snapyshock: '>=99.0.0' } },
+    });
+    expect(parseManifestJson(json, { hostVersion: '2.9.0' })).toMatchObject({ ok: false, code: 'host-too-old' });
+    expect(parseManifestJson(json, { hostVersion: '99.1.0' })).toMatchObject({ ok: true, version: '1.6.0' });
+  });
+
   test('accepts a service on apiVersion 1', () => {
     const result = parseManifest({
       apiVersion: 1,

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { SNAPYSHOCK_SDK_MANIFEST_API_VERSIONS } from './api-version.ts';
 import { sourceControlCapabilitiesSchema } from './source-control-capabilities.ts';
 import { SNAPYSHOCK_ENGINE_PATTERN } from './host-version.ts';
-import { inspectManifestDocument, type HostTooOld } from './manifest-document.ts';
+import { inspectManifestDocument, withLegacyOpenChamberEnvelope, type HostTooOld } from './manifest-document.ts';
 import {
   DECLARED_GUEST_CAPABILITIES,
   GUEST_ACTIONS_MAX,
@@ -1215,8 +1215,9 @@ const decodePackage = (document: ReturnType<typeof withLiftedIdentity>): ParseMa
 };
 
 export const parseManifest = (document: ManifestDocument): ParseManifestResult => {
-  if ('snapyshock' in document) return decodePackage(withLiftedIdentity(document));
-  return decodeManifest(openChamberManifestSchema.safeParse(withLiftedIdentity(document)));
+  const normalized = withLegacyOpenChamberEnvelope(document as unknown as JsonValue) as ManifestDocument;
+  if ('snapyshock' in normalized) return decodePackage(withLiftedIdentity(normalized));
+  return decodeManifest(openChamberManifestSchema.safeParse(withLiftedIdentity(normalized)));
 };
 
 type ManifestHostCheck = { hostVersion: string };
@@ -1225,7 +1226,7 @@ export function parseManifestJson(json: string, options: ManifestHostCheck): Par
 export function parseManifestJson(json: string): ParseManifestResult;
 export function parseManifestJson(json: string, options?: ManifestHostCheck): ParseManifestResult | HostTooOld {
   try {
-    const raw: JsonValue = JSON.parse(json);
+    const raw = withLegacyOpenChamberEnvelope(JSON.parse(json) as JsonValue);
     const inspection = inspectManifestDocument(raw, options?.hostVersion);
     if (!inspection.ok) return inspection;
     const document = withLiftedIdentity(raw);
