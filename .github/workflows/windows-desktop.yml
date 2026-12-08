@@ -1,0 +1,236 @@
+name: Windows installers (x64, arm64)
+
+# Every push to main rebuilds both installers and replaces them, together with
+# regenerated latest.yml and latest-arm64.yml, on the release for the version in
+# packages/electron/package.json. The download links on that release therefore
+# carry the current code, and the manifests hash the bytes that were uploaded.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Two pushes in a row would otherwise upload to the same release at once.
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Find the release to update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Read the packaged version and require its release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./packages/electron/package.json').version")
+          TAG="v$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # Checked before the build, so a version whose release does not exist
+          # fails in seconds instead of after two Windows builds.
+          gh release view "$TAG" --json tagName,publishedAt \
+            --jq '"release \(.tagName) published \(.publishedAt)"'
+
+  windows-desktop:
+    name: Windows ${{ matrix.arch }}
+    needs: preflight
+    # windows-latest resolves to an image with Visual Studio 18, which this
+    # electron/node-gyp stack does not detect; windows-2022 carries the MSVC
+    # toolset that rebuilds node-pty for both targets.
+    runs-on: windows-2022
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Rust for the notification helper
+        shell: bash
+        run: |
+          if ! command -v cargo > /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Cache Electron downloads and the staged OpenCode server
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+            packages/electron/.cache/opencode-server
+          key: windows-${{ matrix.arch }}-${{ hashFiles('bun.lock') }}
+
+      - name: Install dependencies
+        # A published release is built from exactly the committed dependencies.
+        run: bun install --frozen-lockfile
+
+      - name: Build web assets
+        working-directory: packages/electron
+        run: bun run build:web-assets
+
+      - name: Prepare the bundled server, ripgrep and notifier
+        working-directory: packages/electron
+        shell: bash
+        env:
+          # The arm64 build runs on an x64 runner, so every staged binary is
+          # fetched or compiled for the target architecture.
+          SNAPYSHOCK_TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          bun run prepare:opencode-server
+          bun run verify:opencode-server
+          bun run prepare:ripgrep
+          bun run build:notifier
+
+      - name: Bundle main process
+        working-directory: packages/electron
+        run: bun run bundle:main
+
+      - name: Rebuild native modules for the target architecture
+        working-directory: packages/electron
+        shell: bash
+        env:
+          # package.json sets npmRebuild=false, so electron-builder does not
+          # recompile node-pty against the target Electron ABI by itself.
+          ELECTRON_BUILDER_ARCH: ${{ matrix.arch }}
+        run: node ./scripts/rebuild-native.mjs
+
+      - name: Build the NSIS installer
+        working-directory: packages/electron
+        shell: bash
+        env:
+          # verify:opencode-server:packaged checks the bundled server against
+          # the architecture the installer carries.
+          SNAPYSHOCK_TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          node ./scripts/package.mjs --win --${{ matrix.arch }} --publish=never
+          bun run verify:opencode-server:packaged
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapyShock-Windows-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            packages/electron/dist/*.exe
+            packages/electron/dist/*.blockmap
+
+      - name: Upload the update manifest for the merge
+        # Each architecture writes its own latest.yml here; the merge job reads
+        # both under the artifact names and turns them into latest.yml and
+        # latest-arm64.yml.
+        uses: actions/upload-artifact@v4
+        with:
+          name: latest-yml-${{ matrix.target }}
+          if-no-files-found: error
+          path: packages/electron/dist/latest.yml
+
+  attach-to-release:
+    name: Replace installers and manifests on the release
+    needs:
+      - preflight
+      - windows-desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Download the installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: SnapyShock-Windows-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download the per-architecture manifests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: latest-yml-*
+          merge-multiple: false
+          path: latest-yml
+
+      - name: Build latest.yml and latest-arm64.yml from both builds
+        env:
+          LATEST_YML_DIR: ${{ github.workspace }}/latest-yml
+          GH_REPO: ${{ github.repository }}
+          SNAPYSHOCK_VERSION: ${{ needs.preflight.outputs.version }}
+          MANIFEST_PLATFORMS: windows
+        run: |
+          set -euo pipefail
+          node packages/electron/scripts/finalize-latest-yml.mjs
+          cp "$RUNNER_TEMP/latest.yml" "$RUNNER_TEMP/latest-arm64.yml" release-assets/
+
+      - name: Verify each manifest against the installers being uploaded
+        working-directory: release-assets
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          for manifest in latest.yml latest-arm64.yml; do
+            artifacts=()
+            while IFS= read -r name; do
+              artifacts+=("$name")
+            done < <(awk '/^  - url: /{print substr($0,10)}' "$manifest")
+            if [ ${#artifacts[@]} -eq 0 ]; then
+              echo "error: $manifest lists no installer"
+              exit 1
+            fi
+            node ../packages/electron/scripts/verify-update-manifest.mjs "$manifest" "$VERSION" "${artifacts[@]}"
+          done
+
+      - name: Replace the installers and manifests on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(release-assets/*.exe release-assets/*.blockmap release-assets/latest.yml release-assets/latest-arm64.yml)
+          gh release upload "$TAG" "${files[@]}" --clobber
+          gh release view "$TAG" --json assets \
+            --jq '.assets[] | select(.name | test("win-(x64|arm64)\\.exe$|^latest(-arm64)?\\.yml$")) | "\(.name) \(.size) bytes \(.updatedAt)"'
