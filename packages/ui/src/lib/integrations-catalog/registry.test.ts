@@ -96,6 +96,16 @@ describe('integrations catalog registry', () => {
     expect(interpolateCatalogTokens('npx -y @azure-devops/mcp {org}', { org: 'contoso' })).toBe('npx -y @azure-devops/mcp contoso');
   });
 
+  test('local command templates use {id} placeholders, not shell-style ${id}', () => {
+    for (const entry of CATALOG_ENTRIES) {
+      const mcp = catalogMcpComponent(entry);
+      if (!mcp?.local) continue;
+      for (const part of mcp.local.command) {
+        expect(part.includes('${')).toBe(false);
+      }
+    }
+  });
+
   test('required inputs block install until filled; defaults satisfy optional ones', () => {
     const aws = getCatalogEntry('aws');
     if (!aws) throw new Error('aws entry missing');
