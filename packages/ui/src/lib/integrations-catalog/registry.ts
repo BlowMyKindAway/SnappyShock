@@ -87,8 +87,8 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
       {
         id: 'relayUrl',
         labelKey: 'integrationsCatalog.input.relayUrl',
-        placeholder: 'https://ssimggen.onrender.com',
-        defaultValue: 'https://ssimggen.onrender.com',
+        placeholder: 'https://ssimggen-m9ab.onrender.com',
+        defaultValue: 'https://ssimggen-m9ab.onrender.com',
         required: true,
       },
       {
@@ -124,7 +124,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     descriptionKey: 'integrationsCatalog.entry.saux-unblocker.description',
     detailsKey: 'integrationsCatalog.entry.saux-unblocker.details',
     categories: ['ai'],
-    icon: 'flash-fill',
+    icon: 'ai-generate-2',
     homepage: 'https://saux.si',
     status: 'stable',
     inputs: [
