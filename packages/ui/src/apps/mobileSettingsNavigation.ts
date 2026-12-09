@@ -11,6 +11,9 @@ export const connectMobileSettingsNavigation = (
     const ui = useUIStore.getState();
     if (!ui.isSettingsDialogOpen) return;
     ui.setSettingsDialogOpen(false);
+    // Settings replaces the whole screen on a phone, so a catalog row that opens
+    // a settings page closes the catalog here and not under the surface.
+    if (ui.isIntegrationsCatalogOpen) ui.setIntegrationsCatalogOpen(false);
     openSettings(visiblePages.includes(resolveSettingsSlug(ui.settingsPage)) ? 'page-content' : 'nav');
   };
   const unsubscribe = useUIStore.subscribe((state, previous) => {

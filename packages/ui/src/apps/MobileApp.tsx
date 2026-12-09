@@ -211,12 +211,6 @@ const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = ({ onAc
     if (!isIntegrationsCatalogOpen) return;
     return registerBackLayer(closeIntegrationsCatalog);
   }, [closeIntegrationsCatalog, isIntegrationsCatalogOpen]);
-  // Settings is a surface of its own here, so the catalog must not stay mounted
-  // underneath it when a catalog row opens a settings page.
-  React.useEffect(() => useUIStore.subscribe((state, previous) => {
-    if (!state.isSettingsDialogOpen || previous.isSettingsDialogOpen) return;
-    if (state.isIntegrationsCatalogOpen) useUIStore.getState().setIntegrationsCatalogOpen(false);
-  }), []);
   const updateAvailable = useUpdateStore((state) => state.available);
   const updateRuntimeType = useUpdateStore((state) => state.runtimeType);
   const showCapacitorOnlyFeatures = React.useMemo(() => isCapacitorMobileApp(), []);

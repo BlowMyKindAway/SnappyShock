@@ -22,6 +22,22 @@ export const solidSquare = (size, background) => sharp({ create: { width: size, 
   .toBuffer();
 
 /**
+ * The custom SnapyShock mark (`packages/ui/src/assets/snapyshock-logo.png`), a
+ * raster drawing, fitted into a square of `size`. `share` is the side the
+ * drawing may fill, so the tiles keep a margin the way the drawn icons do.
+ */
+export const markPng = async (source, size, { background = { r: 0, g: 0, b: 0, alpha: 0 }, share = 1 } = {}) => {
+  const inner = Math.round(size * share);
+  const drawing = await sharp(source)
+    .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 4, background } })
+    .composite([{ input: drawing, gravity: 'center' }])
+    .png()
+    .toBuffer();
+};
+
+/**
  * Lays `png` over a square of `background` with `inset` px free on every side.
  * `round` is a corner radius in px, or 'circle'.
  */

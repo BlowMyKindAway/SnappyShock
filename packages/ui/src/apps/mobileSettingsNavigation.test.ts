@@ -36,6 +36,14 @@ describe('mobile Settings navigation', () => {
     expect(opened).toEqual(['nav', 'nav']);
   });
 
+  test('closes an open integrations catalog before the Settings surface takes the screen', () => {
+    useUIStore.setState({ isSettingsDialogOpen: false, isIntegrationsCatalogOpen: true, settingsPage: 'integrations' });
+    const opened = connect();
+    useUIStore.getState().setSettingsDialogOpen(true);
+    expect(opened).toEqual(['page-content']);
+    expect(useUIStore.getState().isIntegrationsCatalogOpen).toBe(false);
+  });
+
   test('handles a request made before it connected, and none after it disconnects', () => {
     useUIStore.setState({ isSettingsDialogOpen: true, settingsPage: 'general' });
     const opened = connect();

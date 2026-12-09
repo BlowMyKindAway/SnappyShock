@@ -37,7 +37,7 @@ import {
   noTileIconSvg,
 } from './geometry.mjs';
 import { canaryImageOutputs } from './canary.mjs';
-import { composeOnSquare, encodeIco, pixelCubePng, solidSquare, svgToPng } from './raster.mjs';
+import { composeOnSquare, encodeIco, markPng, pixelCubePng, solidSquare, svgToPng } from './raster.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const at = (...parts) => join(repoRoot, ...parts);
@@ -50,6 +50,8 @@ const ANDROID_RES = at('packages/mobile/android/app/src/main/res');
 const MOBILE_ASSETS = at('packages/mobile/assets');
 
 const BLACK = '#000000';
+// The custom mark the app and the web tab show; not drawn from geometry.mjs.
+const WEB_MARK = at('packages/ui/src/assets/snapyshock-logo.png');
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
 // ---------------------------------------------------------------------------
@@ -112,12 +114,6 @@ const toTypeScript = (value, indent = '') => {
   return `{\n${Object.entries(value).map(([key, item]) => `${inner}${key}: ${toTypeScript(item, inner)},`).join('\n')}\n${indent}}`;
 };
 
-const glyphWithSchemeColors = () => glyphSvg({
-  size: 32,
-  color: 'currentColor',
-  style: '<style>:root{color:#111111}@media (prefers-color-scheme: dark){:root{color:#f5f5f5}}</style>',
-});
-
 // Android vector drawables have no opacity on a group, only per path.
 const androidGlyphVector = ({ heading, strokeWidth }) => {
   const glyph = glyphSvg({ color: '#FFFFFF' });
@@ -171,8 +167,6 @@ const textOutputs = () => {
     [join(ELECTRON_ICONS, 'app-icon.svg'), noTileIconSvg()],
     [join(ELECTRON_ICONS, 'dev-icon-win.svg'), noTileIconSvg({ tape: true })],
     [join(ELECTRON_ICONS, 'tray/tray-glyph.svg'), glyphSvg({ color: '#000000', zoom: MENU_BAR_GLYPH_ZOOM })],
-    [join(WEB_PUBLIC, 'favicon.svg'), glyphWithSchemeColors()],
-    [join(WEB_PUBLIC, 'apple-touch-icon.svg'), noTileIconSvg({ size: 180, background: BLACK, cubeShare: 0.7 })],
     [join(WEB_PUBLIC, 'logo-dark-512x512.svg'), flatLogoSvg({ color: '#f5f5f7' })],
     [join(WEB_PUBLIC, 'logo-light-512x512.svg'), flatLogoSvg({ color: '#100f0f' })],
     [at('docs/references/badges/snapyshock-logo-dark.svg'), flatLogoSvg({ color: '#f5f5f7', size: 100 })],
@@ -196,6 +190,25 @@ const textOutputs = () => {
 // Image outputs.
 
 const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+
+// Web: the tab, home screen and install icons show the custom SnapyShock mark.
+// The drawn cube stays the glyph of the desktop, VS Code and Android shells.
+const webIconOutputs = async () => {
+  const images = new Map();
+  const mark = (size, options) => markPng(WEB_MARK, size, options);
+  for (const [size, name] of [[16, 'favicon-16.png'], [32, 'favicon-32.png'], [64, 'favicon.png']]) {
+    images.set(join(WEB_PUBLIC, name), await mark(size));
+  }
+  // A home screen and an install put the mark on black, as the drawn icons are.
+  for (const size of [120, 152, 167, 180]) images.set(join(WEB_PUBLIC, `apple-touch-icon-${size}x${size}.png`), await mark(size, { background: BLACK, share: 0.72 }));
+  images.set(join(WEB_PUBLIC, 'apple-touch-icon.png'), await mark(180, { background: BLACK, share: 0.72 }));
+  for (const size of [192, 512]) {
+    images.set(join(WEB_PUBLIC, `pwa-${size}.png`), await mark(size, { background: BLACK, share: 0.72 }));
+    // Maskable: the system may crop to a circle of 80% of the square.
+    images.set(join(WEB_PUBLIC, `pwa-maskable-${size}.png`), await mark(size, { background: BLACK, share: 0.58 }));
+  }
+  return images;
+};
 
 const imageOutputs = async () => {
   const images = new Map();
@@ -228,18 +241,8 @@ const imageOutputs = async () => {
     ...[0, 3, 6, 9, 12, 15].flatMap((i) => tray(`breath-${String(i).padStart(2, '0')}`, { rings: glyphBreathRings(i) })),
   ]);
 
-  // Web: favicons for browsers without SVG favicons, home screen and PWA icons.
-  put(join(WEB_PUBLIC, 'favicon-16.png'), await pixelCubePng(16));
-  put(join(WEB_PUBLIC, 'favicon-32.png'), await svgToPng(noTile, 32));
-  put(join(WEB_PUBLIC, 'favicon.png'), await svgToPng(noTile, 64));
   const onBlack = (share) => noTileIconSvg({ background: BLACK, cubeShare: share });
-  for (const size of [120, 152, 167, 180]) put(join(WEB_PUBLIC, `apple-touch-icon-${size}x${size}.png`), await svgToPng(onBlack(0.7), size));
-  put(join(WEB_PUBLIC, 'apple-touch-icon.png'), await svgToPng(onBlack(0.7), 180));
-  for (const size of [192, 512]) {
-    put(join(WEB_PUBLIC, `pwa-${size}.png`), await svgToPng(onBlack(0.7), size));
-    // Maskable: the system may crop to a circle of 80% of the square.
-    put(join(WEB_PUBLIC, `pwa-maskable-${size}.png`), await svgToPng(onBlack(0.56), size));
-  }
+  for (const [path, buffer] of await webIconOutputs()) put(path, buffer);
   put(join(WEB_PUBLIC, 'logo-dark-192x192.png'), await svgToPng(flatLogoSvg({ color: '#f5f5f7' }), 192));
   put(join(WEB_PUBLIC, 'logo-light-192x192.png'), await svgToPng(flatLogoSvg({ color: '#100f0f' }), 192));
   put(at('docs/references/badges/snapyshock-logo-dark.png'), await svgToPng(flatLogoSvg({ color: '#f5f5f7' }), 512));
@@ -270,6 +273,7 @@ const imageOutputs = async () => {
     }
   }
   put(join(MOBILE_ASSETS, 'icon-only.png'), await svgToPng(onBlack(0.6), 1024));
+
   put(join(MOBILE_ASSETS, 'icon-foreground.png'), await svgToPng(foreground, 1024));
   put(join(MOBILE_ASSETS, 'icon-background.png'), await solidSquare(1024, BLACK));
 
@@ -379,7 +383,7 @@ const macDevDockIcon = async () => {
   }
 };
 
-export { textOutputs };
+export { textOutputs, webIconOutputs };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--check')) check();
