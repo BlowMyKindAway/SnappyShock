@@ -182,6 +182,19 @@ describe('settings search', () => {
     expect(withoutLinear.some((result) => result.id.startsWith('integrations.linear'))).toBe(false);
   });
 
+  test('offers the integrations catalog on a phone and keeps it out of VS Code', () => {
+    const ids = (context: typeof runtimeCtx) => buildSettingsSearchResults({
+      query: 'browse integrations',
+      runtimeCtx: context,
+      t,
+      getPageTitle: (page) => page,
+    }).map((result) => result.id);
+
+    expect(ids(runtimeCtx)).toContain('integrations.browse');
+    expect(ids({ ...runtimeCtx, isMobile: true })).toContain('integrations.browse');
+    expect(ids({ ...runtimeCtx, isVSCode: true })).not.toContain('integrations.browse');
+  });
+
   test('offers only what a tracker\'s capabilities have, and nothing for a tracker without words of its own', () => {
     const single = linearLikeTrackerDescriptor({
       capabilities: { ...linearLikeTrackerDescriptor().capabilities, multipleAccounts: false, projectMapping: false },
