@@ -37,7 +37,7 @@ import {
   noTileIconSvg,
 } from './geometry.mjs';
 import { canaryImageOutputs } from './canary.mjs';
-import { composeOnSquare, encodeIco, markPng, pixelCubePng, solidSquare, svgToPng } from './raster.mjs';
+import { composeOnSquare, encodeIco, markPng, solidSquare, svgToPng } from './raster.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const at = (...parts) => join(repoRoot, ...parts);
@@ -163,9 +163,6 @@ const androidBackgroundColor = () => `<?xml version="1.0" encoding="utf-8"?>
 const textOutputs = () => {
   const files = new Map([
     [join(ELECTRON_ICONS, 'AppIcon.icon/icon.json'), `${JSON.stringify(appIconDocument(), null, 2)}\n`],
-    [join(ELECTRON_ICONS, 'icon-win.svg'), noTileIconSvg()],
-    [join(ELECTRON_ICONS, 'app-icon.svg'), noTileIconSvg()],
-    [join(ELECTRON_ICONS, 'dev-icon-win.svg'), noTileIconSvg({ tape: true })],
     [join(ELECTRON_ICONS, 'tray/tray-glyph.svg'), glyphSvg({ color: '#000000', zoom: MENU_BAR_GLYPH_ZOOM })],
     [join(WEB_PUBLIC, 'logo-dark-512x512.svg'), flatLogoSvg({ color: '#f5f5f7' })],
     [join(WEB_PUBLIC, 'logo-light-512x512.svg'), flatLogoSvg({ color: '#100f0f' })],
@@ -192,7 +189,7 @@ const textOutputs = () => {
 const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 // Web: the tab, home screen and install icons show the custom SnapyShock mark.
-// The drawn cube stays the glyph of the desktop, VS Code and Android shells.
+// The drawn cube stays the glyph of the VS Code and Android shells.
 const webIconOutputs = async () => {
   const images = new Map();
   const mark = (size, options) => markPng(WEB_MARK, size, options);
@@ -219,14 +216,25 @@ const imageOutputs = async () => {
     put(join(ELECTRON_ICONS, 'AppIcon.icon/Assets', name), await svgToPng(svg, 1024));
   }
 
-  // Windows and Linux: the icon without a tile; the .ico takes the pixel cube below 32 px.
+  // Windows and Linux: the custom SnapyShock mark, the same drawing the web tab
+  // and install icons use, so the installed app and its installer carry the
+  // SnapyShock icon instead of the old cube.
   const noTile = noTileIconSvg();
+  const devMarkPng = async (size) => {
+    const base = await markPng(WEB_MARK, size);
+    // The tape sits on the mark's own shape, as it does on the macOS dev icon.
+    const tape = await sharp(await svgToPng(devTapeSvg(), size))
+      .composite([{ input: base, blend: 'dest-in' }])
+      .png()
+      .toBuffer();
+    return sharp(base).composite([{ input: tape }]).png().toBuffer();
+  };
   const icoEntries = async ({ tape }) => Promise.all([16, 20, 24, 32, 40, 48, 64, 128, 256].map(async (size) => ({
     size,
-    png: size <= 24 ? await pixelCubePng(size, { tape }) : await svgToPng(noTileIconSvg({ tape }), size),
+    png: tape ? await devMarkPng(size) : await markPng(WEB_MARK, size),
   })));
-  put(join(ELECTRON_ICONS, 'icon.png'), await svgToPng(noTile, 1024));
-  put(join(ELECTRON_ICONS, 'app-icon.png'), await svgToPng(noTile, 512));
+  put(join(ELECTRON_ICONS, 'icon.png'), await markPng(WEB_MARK, 1024));
+  put(join(ELECTRON_ICONS, 'app-icon.png'), await markPng(WEB_MARK, 512));
   put(join(ELECTRON_ICONS, 'icon.ico'), encodeIco(await icoEntries({ tape: false })));
   put(join(ELECTRON_ICONS, 'dev-icon.ico'), encodeIco(await icoEntries({ tape: true })));
 
