@@ -7,7 +7,6 @@ import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
 import { GuestIntegrationCard, GuestIntegrationsSection } from './GuestIntegrationsSection';
 import { useGuestsStore } from '@/lib/guests/store';
 import { isGuestActive } from '@/lib/guests/capabilities';
-import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
 import { useSourceControlProviders } from '@/lib/source-control/providers/registry';
 import { useTrackerDescriptors } from '@/lib/trackers/registry';
@@ -17,7 +16,6 @@ import { TrackerSettings } from './TrackerSettings';
 import { CatalogExtensionsSection } from './CatalogExtensionsSection';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon/Icon';
-import { useDeviceInfo } from '@/lib/device';
 import { useUIStore } from '@/stores/useUIStore';
 
 export const IntegrationsPage: React.FC = () => {
@@ -33,8 +31,8 @@ export const IntegrationsPage: React.FC = () => {
     : [];
   const hasBuiltIn = servedSourceControl.length > 0 || servedTrackers.length > 0 || builtInGuests.length > 0;
   const enterpriseMode = useEnterpriseMode();
-  const { isMobile } = useDeviceInfo();
-  const canBrowseCatalog = !enterpriseMode && !isMobile && !isVSCodeRuntime() && !isMobileSurfaceRuntime();
+  // The catalog view also mounts in the mobile shell, so a phone gets the button too.
+  const canBrowseCatalog = !enterpriseMode && !isVSCodeRuntime();
   const openCatalog = () => {
     const ui = useUIStore.getState();
     ui.setSettingsDialogOpen(false);

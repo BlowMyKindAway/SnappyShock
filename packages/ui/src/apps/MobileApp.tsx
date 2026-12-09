@@ -64,7 +64,7 @@ import { useSourceControlProviderRegistry } from '@/lib/source-control/providers
 import { refreshTrackers } from '@/stores/useTrackerAuthStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useChatWidthAttribute } from '@/hooks/useChatWidthAttribute';
-import { closeTopmostBackLayer } from '@/lib/mobileBackLayers';
+import { closeTopmostBackLayer, registerBackLayer } from '@/lib/mobileBackLayers';
 import { useUpdateStore } from '@/stores/useUpdateStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { openSessionFromToast } from '@/sync/session-navigation';
@@ -154,6 +154,7 @@ type MobileAppProps = {
 const NATIVE_RESUME_SYNC_EVENT_THROTTLE_MS = 1_000;
 
 const PluginPane = React.lazy(() => import('@/components/layout/PluginPane').then((module) => ({ default: module.PluginPane })));
+const IntegrationsCatalogView = React.lazy(() => import('@/components/views/IntegrationsCatalogView').then((module) => ({ default: module.IntegrationsCatalogView })));
 
 type MobileSurface = 'archive' | 'board' | 'overview' | 'instances' | 'scheduled' | 'settings' | 'update' | 'usage';
 
@@ -204,6 +205,12 @@ const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = ({ onAc
     if (openGuestPageId && !guestPage) useUIStore.getState().setOpenGuestPage(null);
   }, [guestPage, openGuestPageId]);
   const closeGuestPage = React.useCallback(() => useUIStore.getState().setOpenGuestPage(null), []);
+  const isIntegrationsCatalogOpen = useUIStore((state) => state.isIntegrationsCatalogOpen);
+  const closeIntegrationsCatalog = React.useCallback(() => useUIStore.getState().setIntegrationsCatalogOpen(false), []);
+  React.useEffect(() => {
+    if (!isIntegrationsCatalogOpen) return;
+    return registerBackLayer(closeIntegrationsCatalog);
+  }, [closeIntegrationsCatalog, isIntegrationsCatalogOpen]);
   const updateAvailable = useUpdateStore((state) => state.available);
   const updateRuntimeType = useUpdateStore((state) => state.runtimeType);
   const showCapacitorOnlyFeatures = React.useMemo(() => isCapacitorMobileApp(), []);
@@ -685,6 +692,25 @@ const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = ({ onAc
             <ErrorBoundary>
               <React.Suspense fallback={null}>
                 <PluginPane key={guestPage.id} mode={pluginModeFromId(guestPage.id)} surface="page" />
+              </React.Suspense>
+            </ErrorBoundary>
+          </MobileFullscreenSurface>
+        ) : null}
+
+        {isIntegrationsCatalogOpen ? (
+          <MobileFullscreenSurface
+            open
+            variant={surfaceVariant}
+            dialogAlign="app"
+            onClose={closeIntegrationsCatalog}
+            ariaLabel={t('integrationsCatalog.page.title')}
+            title={t('integrationsCatalog.page.title')}
+          >
+            <ErrorBoundary>
+              <React.Suspense fallback={null}>
+                <div className="relative h-full">
+                  <IntegrationsCatalogView />
+                </div>
               </React.Suspense>
             </ErrorBoundary>
           </MobileFullscreenSurface>

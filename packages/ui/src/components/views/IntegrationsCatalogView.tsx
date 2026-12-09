@@ -25,6 +25,7 @@ import { McpOAuthSignIn } from '@/components/sections/mcp/McpOAuthSignIn';
 import { MCP_DRAFT_OAUTH_UNSET } from '@/components/sections/mcp/mcpDraft';
 import { cn } from '@/lib/utils';
 import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useDeviceInfo } from '@/lib/device';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useMcpConfigStore, type McpDraft } from '@/stores/useMcpConfigStore';
 import { useMcpStore } from '@/stores/useMcpStore';
@@ -197,6 +198,8 @@ export function IntegrationsCatalogView(): React.ReactNode {
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setSettingsPage = useUIStore((state) => state.setSettingsPage);
   const currentDirectory = useDirectoryStore((state) => state.currentDirectory);
+  // The rail costs more width than a phone has, so the mobile shell drops it.
+  const { isMobile: isPhone } = useDeviceInfo();
 
   const mcpServers = useMcpConfigStore((state) => open ? state.mcpServers : EMPTY_MCP_SERVERS);
   const loadMcpConfigs = useMcpConfigStore((state) => state.loadMcpConfigs);
@@ -669,7 +672,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
   };
 
   const renderBrowse = (): React.ReactNode => (
-    <div className="mx-auto w-full max-w-[920px] px-8 pb-12">
+    <div className="mx-auto w-full max-w-[920px] px-5 pb-10 sm:px-8 sm:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h1 className="min-w-0 text-2xl font-semibold text-foreground">{t('integrationsCatalog.page.title')}</h1>
         <div className="relative w-full max-w-xs">
@@ -990,7 +993,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
     const sources = [...new Set(entry.components.flatMap((component) => component.kind === 'skill' ? [component.source] : []))];
 
     return (
-      <div className="mx-auto w-full max-w-3xl px-8 pb-12 pt-4">
+      <div className="mx-auto w-full max-w-3xl px-5 pb-10 pt-4 sm:px-8 sm:pb-12">
         <nav className="flex items-center gap-1 text-sm" aria-label={t('integrationsCatalog.page.title')}>
           <button type="button" onClick={() => showEntry(null)} className="rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {t('integrationsCatalog.page.title')}
@@ -1082,7 +1085,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
 
   return (
     <div className="absolute inset-0 z-10 flex bg-background">
-      {renderRail()}
+      {isPhone ? null : renderRail()}
 
       <ScrollableOverlay
         as="main"
