@@ -48,6 +48,7 @@ import {
   catalogEntryHasAllInputs,
   catalogMcpComponent,
   catalogPluginPackageName,
+  catalogRuntimeTokens,
   interpolateCatalogTokens,
   type CatalogCategory,
   type CatalogComponent,
@@ -108,7 +109,25 @@ const CATEGORY_LABEL_KEY = {
 
 type CatalogCardStatus = { label: string; tone: IntegrationCatalogStatusTone };
 
+const withCatalogRuntimeValues = (values: Record<string, string>): Record<string, string> => ({ ...catalogRuntimeTokens(), ...values });
+
+const catalogTokensSatisfied = (entry: CatalogEntry, values: Record<string, string>): boolean => {
+  const mcp = catalogMcpComponent(entry);
+  if (!mcp) return true;
+  const merged = withCatalogRuntimeValues(values);
+  // Only runtime tokens and required inputs must resolve; other {name} text in a
+  // template (an inline script's own braces) is left alone by interpolation.
+  const requiredTokens = new Set(['resourcesPath', ...(entry.inputs ?? []).filter((input) => input.required).map((input) => input.id)]);
+  const templates = [mcp.remote?.url ?? '', ...(mcp.local?.command ?? [])];
+  return templates.every((template) =>
+    [...template.matchAll(/\$?\{([a-zA-Z][a-zA-Z0-9]*)\}/g)]
+      .filter((match) => requiredTokens.has(match[1]))
+      .every((match) => (merged[match[1]] ?? '').trim() !== ''),
+  );
+};
+
 const buildCatalogMcpDraft = (entry: CatalogEntry, component: CatalogMcpComponent, values: Record<string, string>, token: string): McpDraft => {
+  const scopedValues = withCatalogRuntimeValues(values);
   const base: McpDraft = {
     name: entry.id,
     scope: 'user',
@@ -132,7 +151,7 @@ const buildCatalogMcpDraft = (entry: CatalogEntry, component: CatalogMcpComponen
     return {
       ...base,
       type: 'remote',
-      url: interpolateCatalogTokens(component.remote.url, values),
+      url: interpolateCatalogTokens(component.remote.url, scopedValues),
       headers: header && (tokenValue !== '' || !component.remote.tokenOptional)
         ? [{ key: header.name, value: `${header.valuePrefix ?? ''}${tokenValue}` }]
         : [],
@@ -142,7 +161,7 @@ const buildCatalogMcpDraft = (entry: CatalogEntry, component: CatalogMcpComponen
   return {
     ...base,
     type: 'local',
-    command: local ? local.command.map((part) => interpolateCatalogTokens(part, values)) : [],
+    command: local ? local.command.map((part) => interpolateCatalogTokens(part, scopedValues)) : [],
     timeoutStartup: local?.timeoutMs ? String(local.timeoutMs) : '',
   };
 };
@@ -515,11 +534,13 @@ export function IntegrationsCatalogView(): React.ReactNode {
   const canInstallEntry = (entry: CatalogEntry): boolean => {
     const mcp = catalogMcpComponent(entry);
     if (!mcp) return true;
+    const inputValues = Object.fromEntries((entry.inputs ?? []).map((input) => [input.id, readInput(entry, input.id)]));
+    if (!catalogTokensSatisfied(entry, inputValues)) return false;
     if (mcp.auth === 'token') {
       const token = readToken(entry);
       return token.trim() !== '' || mcp.remote?.tokenOptional === true;
     }
-    return catalogEntryHasAllInputs(entry, Object.fromEntries((entry.inputs ?? []).map((input) => [input.id, readInput(entry, input.id)])));
+    return catalogEntryHasAllInputs(entry, inputValues);
   };
 
   const statusTextClass = (tone: IntegrationCatalogStatusTone): string => {
@@ -872,8 +893,10 @@ export function IntegrationsCatalogView(): React.ReactNode {
     const href = catalogComponentHref(component);
     const detail = component.kind === 'mcp'
       ? component.remote
-        ? interpolateCatalogTokens(component.remote.url, Object.fromEntries((entry.inputs ?? []).map((input) => [input.id, readInput(entry, input.id)])))
-        : component.local?.command.join(' ') ?? null
+        ? interpolateCatalogTokens(component.remote.url, withCatalogRuntimeValues(Object.fromEntries((entry.inputs ?? []).map((input) => [input.id, readInput(entry, input.id)]))))
+        : component.local
+          ? component.local.command.map((part) => interpolateCatalogTokens(part, withCatalogRuntimeValues(Object.fromEntries((entry.inputs ?? []).map((input) => [input.id, readInput(entry, input.id)]))))).join(' ')
+          : null
       : component.kind === 'skill'
         ? `${component.source} · ${component.subpath}`
         : component.kind === 'plugin'

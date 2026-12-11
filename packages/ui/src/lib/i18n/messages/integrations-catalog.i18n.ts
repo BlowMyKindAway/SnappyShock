@@ -1,7 +1,6 @@
 /** Integrations catalog page: surface strings and one description per entry, merged into each locale's dictionary. */
 export const integrationsCatalogI18n = {
   en: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs path',
     'integrationsCatalog.entry.windows-desktop.description': 'Automate Windows apps with screenshots, UI Automation, and real mouse and keyboard input',
     'integrationsCatalog.entry.windows-desktop.details': 'Connect the Windows Desktop MCP server that ships with SnapyShock. It captures screen, monitor, window and region screenshots, reads the UI Automation tree, and moves the mouse and types with real Win32 input. Every action batch yields the moment you touch the machine.',
     'integrationsCatalog.page.title': 'Integrations',
@@ -442,7 +441,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Adds six providers to OpenCode\'s built-in web search: your own SearXNG server, Brave Search, Kagi, Perplexity Search, Linkup and Serper. After installing, add a key, or the address of your SearXNG server, in Settings → Web search, and the provider joins the search choices.',
   },
   uk: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Шлях до server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Автоматизуйте програми Windows за допомогою знімків екрана, UI Automation, справжньої миші та клавіатури',
     'integrationsCatalog.entry.windows-desktop.details': 'Підключіть сервер Windows Desktop MCP, що постачається зі SnapyShock. Він робить знімки екрана, монітора, вікна та області, читає дерево UI Automation, рухає мишу й вводить текст справжнім введенням Win32. Кожен пакет дій поступається місцем, щойно ви торкаєтеся комп\'ютера.',
     'integrationsCatalog.page.title': 'Інтеграції',
@@ -876,7 +874,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Додає шість провайдерів до вбудованого пошуку в інтернеті OpenCode: власний сервер SearXNG, Brave Search, Kagi, Perplexity Search, Linkup і Serper. Після встановлення додайте ключ або адресу свого сервера SearXNG у Налаштування → Пошук в інтернеті, і провайдер з’явиться серед варіантів пошуку.',
   },
   de: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Pfad zu server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Windows-Apps mit Screenshots, UI Automation sowie echter Maus- und Tastatureingabe automatisieren',
     'integrationsCatalog.entry.windows-desktop.details': 'Verbinde den Windows Desktop MCP-Server, der mit SnapyShock ausgeliefert wird. Er erfasst Screenshots von Bildschirm, Monitor, Fenster und Bereichen, liest den UI Automation-Baum und bewegt die Maus und tippt mit echter Win32-Eingabe. Jeder Aktionsstapel gibt nach, sobald du den Rechner berührst.',
     'integrationsCatalog.page.title': 'Integrationen',
@@ -1310,7 +1307,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Fügt der eingebauten Websuche von OpenCode sechs Anbieter hinzu: deinen eigenen SearXNG-Server, Brave Search, Kagi, Perplexity Search, Linkup und Serper. Trage nach der Installation unter Einstellungen → Websuche einen Schlüssel oder die Adresse deines SearXNG-Servers ein, dann steht der Anbieter zur Auswahl.',
   },
   fr: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Chemin de server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Automatisez les applications Windows avec des captures d\'écran, UI Automation et une vraie souris et un vrai clavier',
     'integrationsCatalog.entry.windows-desktop.details': 'Connectez le serveur Windows Desktop MCP fourni avec SnapyShock. Il capture l\'écran, le moniteur, la fenêtre et des régions, lit l\'arbre UI Automation et déplace la souris et saisit du texte avec une véritable entrée Win32. Chaque lot d\'actions s\'arrête dès que vous touchez la machine.',
     'integrationsCatalog.page.title': 'Intégrations',
@@ -1744,7 +1740,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Ajoute six fournisseurs à la recherche web intégrée d’OpenCode : votre propre serveur SearXNG, Brave Search, Kagi, Perplexity Search, Linkup et Serper. Après l’installation, ajoutez une clé, ou l’adresse de votre serveur SearXNG, dans Paramètres → Recherche web, et le fournisseur rejoint les choix de recherche.',
   },
   nl: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Pad naar server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Automatiseer Windows-apps met schermafbeeldingen, UI Automation en echte muis- en toetsenbordinvoer',
     'integrationsCatalog.entry.windows-desktop.details': 'Verbind de Windows Desktop MCP-server die met SnapyShock wordt meegeleverd. Hij maakt schermafbeeldingen van scherm, monitor, venster en regio, leest de UI Automation-boom en beweegt de muis en typt met echte Win32-invoer. Elke actiebatch stopt zodra je de machine aanraakt.',
     'integrationsCatalog.page.title': 'Integraties',
@@ -2178,7 +2173,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Voegt zes providers toe aan het ingebouwde webzoeken van OpenCode: je eigen SearXNG-server, Brave Search, Kagi, Perplexity Search, Linkup en Serper. Voeg na de installatie een sleutel, of het adres van je SearXNG-server, toe in Instellingen → Webzoeken, en de provider staat tussen de zoekkeuzes.',
   },
   es: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Ruta de server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Automatiza aplicaciones de Windows con capturas de pantalla, UI Automation y entrada real de ratón y teclado',
     'integrationsCatalog.entry.windows-desktop.details': 'Conecta el servidor Windows Desktop MCP que se incluye con SnapyShock. Captura pantallas del monitor, la ventana y regiones, lee el árbol de UI Automation y mueve el ratón y escribe con entrada real de Win32. Cada lote de acciones se detiene en cuanto tocas la máquina.',
     'integrationsCatalog.page.title': 'Integraciones',
@@ -2612,7 +2606,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Añade seis proveedores a la búsqueda web integrada de OpenCode: tu propio servidor SearXNG, Brave Search, Kagi, Perplexity Search, Linkup y Serper. Tras instalarlo, añade una clave, o la dirección de tu servidor SearXNG, en Ajustes → Búsqueda web, y el proveedor aparece entre las opciones de búsqueda.',
   },
   ja: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs のパス',
     'integrationsCatalog.entry.windows-desktop.description': 'スクリーンショット、UI オートメーション、実際のマウスとキーボード入力で Windows アプリを自動化',
     'integrationsCatalog.entry.windows-desktop.details': 'SnapyShock に同梱された Windows Desktop MCP サーバーを接続します。画面、モニター、ウィンドウ、領域のスクリーンショットを撮り、UI オートメーションツリーを読み取り、実際の Win32 入力でマウスを動かして文字を入力します。操作バッチは、マシンに触れた瞬間に譲ります。',
     'integrationsCatalog.page.title': '統合',
@@ -3046,7 +3039,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'OpenCode 組み込みのウェブ検索に 6 つのプロバイダーを追加します：自分の SearXNG サーバー、Brave Search、Kagi、Perplexity Search、Linkup、Serper。インストール後、設定 → ウェブ検索でキーまたは SearXNG サーバーのアドレスを追加すると、そのプロバイダーを検索に選べるようになります。',
   },
   'pt-BR': {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Caminho do server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Automatize aplicativos do Windows com capturas de tela, UI Automation e entrada real de mouse e teclado',
     'integrationsCatalog.entry.windows-desktop.details': 'Conecte o servidor Windows Desktop MCP que acompanha o SnapyShock. Ele captura telas do monitor, da janela e de regiões, lê a árvore de UI Automation e move o mouse e digita com entrada real do Win32. Cada lote de ações é interrompido no momento em que você toca a máquina.',
     'integrationsCatalog.page.title': 'Integrações',
@@ -3480,7 +3472,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Adiciona seis provedores à pesquisa na web integrada do OpenCode: seu próprio servidor SearXNG, Brave Search, Kagi, Perplexity Search, Linkup e Serper. Depois de instalar, adicione uma chave, ou o endereço do seu servidor SearXNG, em Configurações → Pesquisa na web, e o provedor passa a aparecer entre as opções de pesquisa.',
   },
   ko: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs 경로',
     'integrationsCatalog.entry.windows-desktop.description': '스크린샷, UI 자동화, 실제 마우스와 키보드 입력으로 Windows 앱 자동화',
     'integrationsCatalog.entry.windows-desktop.details': 'SnapyShock과 함께 제공되는 Windows Desktop MCP 서버를 연결합니다. 화면, 모니터, 창 및 영역 스크린샷을 캡처하고 UI 자동화 트리를 읽으며 실제 Win32 입력으로 마우스를 움직이고 텍스트를 입력합니다. 작업 배치는 컴퓨터를 건드리는 순간 양보합니다.',
     'integrationsCatalog.page.title': '통합',
@@ -3914,7 +3905,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'OpenCode 기본 웹 검색에 공급자 6개를 추가합니다: 직접 운영하는 SearXNG 서버, Brave Search, Kagi, Perplexity Search, Linkup, Serper. 설치한 뒤 설정 → 웹 검색에서 키나 SearXNG 서버 주소를 추가하면 해당 공급자를 검색에 고를 수 있습니다.',
   },
   pl: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'Ścieżka do server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'Automatyzuj aplikacje Windows za pomocą zrzutów ekranu, UI Automation oraz prawdziwej myszy i klawiatury',
     'integrationsCatalog.entry.windows-desktop.details': 'Połącz serwer Windows Desktop MCP dołączony do SnapyShock. Przechwytuje zrzuty ekranu, monitora, okna i obszaru, odczytuje drzewo UI Automation oraz porusza myszą i pisze przy użyciu prawdziwego wejścia Win32. Każda partia działań ustępuje, gdy tylko dotkniesz komputera.',
     'integrationsCatalog.page.title': 'Integracje',
@@ -4348,7 +4338,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'Dodaje sześciu dostawców do wbudowanego wyszukiwania w sieci w OpenCode: twój własny serwer SearXNG, Brave Search, Kagi, Perplexity Search, Linkup i Serper. Po instalacji dodaj klucz albo adres swojego serwera SearXNG w Ustawienia → Wyszukiwanie w sieci, a dostawca pojawi się wśród opcji wyszukiwania.',
   },
   'zh-CN': {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs 路径',
     'integrationsCatalog.entry.windows-desktop.description': '使用屏幕截图、UI 自动化和真实的鼠标与键盘输入自动化 Windows 应用',
     'integrationsCatalog.entry.windows-desktop.details': '连接 SnapyShock 随附的 Windows Desktop MCP 服务器。它可以截取屏幕、显示器、窗口和区域截图，读取 UI 自动化树，并使用真实的 Win32 输入移动鼠标和键入文字。每次操作批次都会在你触碰电脑时立即让出。',
     'integrationsCatalog.page.title': '集成',
@@ -4782,7 +4771,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': '为 OpenCode 内置的网页搜索新增六个提供商：你自己的 SearXNG 服务器、Brave Search、Kagi、Perplexity Search、Linkup 和 Serper。安装后，在 设置 → 网页搜索 中添加密钥或你的 SearXNG 服务器地址，该提供商就会出现在搜索选项中。',
   },
   'zh-TW': {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs 路徑',
     'integrationsCatalog.entry.windows-desktop.description': '使用螢幕擷取、UI 自動化和真實的滑鼠與鍵盤輸入自動化 Windows 應用程式',
     'integrationsCatalog.entry.windows-desktop.details': '連接 SnapyShock 隨附的 Windows Desktop MCP 伺服器。它可以擷取螢幕、顯示器、視窗和區域截圖，讀取 UI 自動化樹狀結構，並使用真實的 Win32 輸入移動滑鼠和輸入文字。每次操作批次都會在你觸碰電腦時立即讓出。',
     'integrationsCatalog.page.title': '整合',
@@ -5216,7 +5204,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': '為 OpenCode 內建的網頁搜尋新增六個提供者：你自己的 SearXNG 伺服器、Brave Search、Kagi、Perplexity Search、Linkup 和 Serper。安裝後，在 設定 → 網頁搜尋 中加入金鑰或你的 SearXNG 伺服器位址，該提供者就會出現在搜尋選項中。',
   },
   tr: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'server.mjs yolu',
     'integrationsCatalog.entry.windows-desktop.description': 'Ekran görüntüleri, UI Automation ve gerçek fare ve klavye girişiyle Windows uygulamalarını otomatikleştirin',
     'integrationsCatalog.entry.windows-desktop.details': 'SnapyShock ile birlikte gelen Windows Desktop MCP sunucusunu bağlayın. Ekran, monitör, pencere ve bölge görüntüleri alır, UI Automation ağacını okur, gerçek Win32 girişiyle fareyi hareket ettirir ve yazı yazar. Her eylem topluluğu, makineye dokunduğunuz anda devreder.',
     'integrationsCatalog.page.title': 'Entegrasyonlar',
@@ -5650,7 +5637,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'OpenCode’un yerleşik web aramasına altı sağlayıcı ekler: kendi SearXNG sunucunuz, Brave Search, Kagi, Perplexity Search, Linkup ve Serper. Kurduktan sonra Ayarlar → Web araması bölümünde bir anahtar ya da SearXNG sunucunuzun adresini ekleyin; sağlayıcı arama seçenekleri arasına katılır.',
   },
   ar: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'مسار server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'أتمت تطبيقات Windows باستخدام لقطات الشاشة وأتمتة واجهة المستخدم وإدخال حقيقي بالفأرة ولوحة المفاتيح',
     'integrationsCatalog.entry.windows-desktop.details': 'اتصل بخادم Windows Desktop MCP المضمّن مع SnapyShock. يلتقط لقطات للشاشة والشاشة الخارجية والنافذة والمنطقة، ويقرأ شجرة أتمتة واجهة المستخدم، ويحرك الفأرة ويكتب بإدخال Win32 حقيقي. كل دفعة إجراءات تتوقف بمجرد لمس الجهاز.',
     'integrationsCatalog.page.title': 'التكاملات',
@@ -6084,7 +6070,6 @@ export const integrationsCatalogI18n = {
     'integrationsCatalog.entry.opencode-search-providers.details': 'يضيف ستة مزوّدين إلى البحث في الويب المدمج في OpenCode: خادم SearXNG الخاص بك وBrave Search وKagi وPerplexity Search وLinkup وSerper. بعد التثبيت، أضف مفتاحًا أو عنوان خادم SearXNG في الإعدادات → البحث في الويب، فينضم المزوّد إلى خيارات البحث.',
   },
   he: {
-    'integrationsCatalog.input.windowsDesktopServerPath': 'נתיב server.mjs',
     'integrationsCatalog.entry.windows-desktop.description': 'אוטומציה של אפליקציות Windows עם צילומי מסך, UI Automation וקלט עכבר ומקלדת אמיתי',
     'integrationsCatalog.entry.windows-desktop.details': 'חבר את שרת Windows Desktop MCP שמגיע עם SnapyShock. הוא מצלם את המסך, הצג, החלון והאזור, קורא את עץ ה-UI Automation, ומזיז את העכבר ומקליד בקלט Win32 אמיתי. כל אצוות פעולות מפנה מקום ברגע שנוגעים במחשב.',
     'integrationsCatalog.page.title': 'אינטגרציות',

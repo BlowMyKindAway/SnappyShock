@@ -8,6 +8,7 @@ declare global {
     __SNAPYSHOCK_SSH_FORWARD_API_URL__?: string;
     __SNAPYSHOCK_ELECTRON__?: { runtime?: string; arch?: string; trayEnabled?: boolean; nativeFrame?: boolean };
     __SNAPYSHOCK_PLATFORM__?: string;
+    __SNAPYSHOCK_RESOURCES_PATH__?: string;
     __SNAPYSHOCK_DESKTOP_BOOT_OUTCOME__?: DesktopBootOutcome;
     __SNAPYSHOCK_STARTUP_CONTENT_READY__?: () => void;
     __SNAPYSHOCK_LOCAL_SERVER_STARTED__?: boolean;

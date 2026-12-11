@@ -127,20 +127,12 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     icon: 'computer',
     homepage: 'https://github.com/BlowMyKindAway/SnappyShock',
     status: 'stable',
-    inputs: [
-      {
-        id: 'serverPath',
-        labelKey: 'integrationsCatalog.input.windowsDesktopServerPath',
-        placeholder: 'C:/Users/<you>/AppData/Local/Programs/SnapyShock/resources/windows-desktop-mcp/server.mjs',
-        required: true,
-      },
-    ],
     components: [
       {
         kind: 'mcp',
         auth: 'none',
         local: {
-          command: ['node', '{serverPath}'],
+          command: ['node', '{resourcesPath}/windows-desktop-mcp/server.mjs'],
           timeoutMs: LOCAL_TIMEOUT_MS,
           requires: ['node'],
         },
@@ -2548,6 +2540,12 @@ export const getCatalogEntry = (id: string): CatalogEntry | undefined =>
 
 export const catalogMcpComponent = (entry: CatalogEntry): CatalogMcpComponent | undefined =>
   entry.components.find((component): component is CatalogMcpComponent => component.kind === 'mcp');
+
+/** Tokens the desktop shell supplies, such as the folder its bundled MCP servers ship in. */
+export const catalogRuntimeTokens = (): Record<string, string> => {
+  const resourcesPath = typeof window === 'undefined' ? undefined : window.__SNAPYSHOCK_RESOURCES_PATH__;
+  return typeof resourcesPath === 'string' && resourcesPath.trim() !== '' ? { resourcesPath: resourcesPath.trim() } : {};
+};
 
 export const interpolateCatalogTokens = (template: string, values: Record<string, string>): string =>
   template.replace(/\$?\{([a-zA-Z][a-zA-Z0-9]*)\}/g, (match, id: string) => {
