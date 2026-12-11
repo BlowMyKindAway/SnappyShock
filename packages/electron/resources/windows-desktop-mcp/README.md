@@ -94,6 +94,12 @@ window captures are clipped to the visible desktop and report `clipped: true`.
   PNG as MCP image content plus metadata. `maxWidth` downscales (default 1920,
   `0` = full), `path` picks an absolute output file, `delayMs` waits after
   focusing.
+- `windows_zoom` — crop one region at native resolution and return it as an
+  image. Pass `roi` (`x`, `y`, `width`, `height` in physical pixels from the
+  top-left of the window, monitor or screen) plus the same `window`/`screen`/
+  `monitor` choice as a screenshot. `maxWidth` defaults to `0`, which keeps the
+  crop sharp. Use it to read small text or a HUD value without a full screen
+  image.
 - `windows_click` — click at `x`/`y`; `button`: `left`/`right`/`middle`;
   `double: true`.
 - `windows_type` — type Unicode text into the focused control. `\n` presses
@@ -117,6 +123,17 @@ window captures are clipped to the visible desktop and report `clipped: true`.
   control does not support it (then focus it and use `windows_type`).
 - `windows_ui_focus` — keyboard focus to an element, for a following
   `windows_type`/`windows_keys`.
+- `windows_ui_wait` — poll UI Automation until an element matching `name`,
+  `automationId`, `className` or `controlType` appears (`state: appear`, the
+  default) or goes away (`state: disappear`). Returns `waitedMs` and the
+  matches. Off-screen elements count as present by default, because a window
+  that is not in front reports its controls as off screen; pass
+  `includeOffscreen: false` to wait only for visible controls. It takes no
+  screenshot, so use it after a click or a key that opens a dialog, menu or
+  panel.
+- `windows_ui_text` — read the visible text of a window as plain text: labels,
+  document text, edit values, list and tree rows. No image. `maxChars` (default
+  4000) and `maxNodes` cap the work and `truncated` says when they did.
 
 ### Process and lifecycle
 
@@ -162,7 +179,20 @@ window captures are clipped to the visible desktop and report `clipped: true`.
 
 `run_action_batch` and the `steps` of `launch_and_inspect_app` take: `focus`,
 `move`, `move_relative`, `click`, `drag`, `scroll`, `key`, `keys`, `type`,
-`wait`, `verify_window`, `verify_pixel`, `verify_change`.
+`wait`, `wait_stable`, `verify_window`, `verify_pixel`, `verify_change`.
+
+- `wait_stable` waits until the watched picture stops changing, then returns at
+  once: `settleMs` is how long it must stay still (default 400), `timeoutMs`
+  the cap (default 15000). With no `x`/`y`/`width`/`height` it watches the
+  batch's current window, or the screen when there is none. It compares a
+  luminance grid with one cell per 48 px (at least 24x14 cells), so a blinking
+  caret or a clock is not movement; a cell counts as changed past `tolerance`
+  (default 5), at least `minChangedCells` cells (default 2) and `changedPercent`
+  of the cells (default 0.3) must change to reset the timer, so a blinking
+  caret does not keep it waiting. It returns `changedCells` and `grid` so you
+  can see how much moved. Lower `changedPercent` to catch even smaller changes. Use it after a click or a command
+  instead of a guessed `wait`, so a slow load is covered and a fast one costs
+  only `settleMs`.
 
 - A `click` step takes `x`/`y`, or `automationId` (with optional `name`,
   `controlType`, `className`, `index`) to click a UI Automation element. The
@@ -191,9 +221,11 @@ window captures are clipped to the visible desktop and report `clipped: true`.
 
 ### Latency
 
-The server keeps one PowerShell worker alive, so the engine is parsed once. The
-first call costs about 0.9-1.1 s (process start, script parse, assembly load); a
-warm call costs 10-30 ms plus the work itself. A batch step costs about 20-45 ms,
+The server keeps one PowerShell worker alive, so the engine is parsed once. It
+starts that worker as soon as the client sends `initialize`, so the cost lands in
+the client's own handshake instead of in the first action. A cold first call
+costs about 1.9 s (process start, script parse, assembly load); a warm call costs
+10-30 ms plus the work itself. A batch step costs about 20-45 ms,
 and a 900 px window screenshot costs 0.4-1.4 s. Without the worker every call
 paid about 2.1 s of startup. The compiled C# helper is cached under
 `%TEMP%\opencode\windows-desktop\` and is not built again.

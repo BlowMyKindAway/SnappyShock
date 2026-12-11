@@ -621,6 +621,16 @@ function callWorkerOnce(action, payload, timeoutMs, onChild) {
     });
 }
 
+// The first call pays the worker start and the script parse. A client takes a
+// moment after initialize before it calls a tool, so the worker is warmed there
+// and that one-time cost lands in the gap instead of in the first action.
+let warmStarted = false;
+function warmWorker() {
+    if (warmStarted) return;
+    warmStarted = true;
+    serial(() => callPowerShellWarm('activity', {}, 30000)).catch(() => { });
+}
+
 async function callPowerShellWarm(action, payload, timeoutMs, onChild) {
     try {
         return await callWorkerOnce(action, payload, timeoutMs, onChild);
@@ -706,6 +716,35 @@ const tools = [
                 maxWidth: { type: 'integer', minimum: 0, description: 'Downscale captures wider than this. Default 1920; 0 keeps full resolution.' },
                 delayMs: { type: 'integer', minimum: 0, maximum: 5000, description: 'Wait after focusing a window before capturing. Default 250.' },
             },
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'windows_zoom',
+        description: 'Capture one small region at native resolution and return it as an image: pass a window or the screen plus roi x, y, width and height in physical pixels from the top-left of that area. Use it to read small text, an icon, or a HUD value without downscaling a whole screen. maxWidth 0 (default) keeps the crop sharp. Same focusing and clipping rules as windows_screenshot.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                window: windowParam,
+                screen: { type: 'boolean', description: 'Crop from the whole virtual desktop instead of a window. Default false.' },
+                monitor: { type: 'integer', minimum: 0, description: 'Crop from this monitor index (see windows_list_monitors).' },
+                roi: {
+                    type: 'object',
+                    description: 'The region to crop, in physical pixels from the top-left of the capture area.',
+                    properties: {
+                        x: { type: 'integer' },
+                        y: { type: 'integer' },
+                        width: { type: 'integer', minimum: 1 },
+                        height: { type: 'integer', minimum: 1 },
+                    },
+                    required: ['x', 'y', 'width', 'height'],
+                    additionalProperties: false,
+                },
+                maxWidth: { type: 'integer', minimum: 0, description: 'Only downscale above this width. 0 (default) keeps native resolution.' },
+                path: { type: 'string', description: 'Absolute PNG path. Defaults to a timestamped file under the temp folder.' },
+                delayMs: { type: 'integer', minimum: 0, maximum: 5000, description: 'Wait after focusing a window before capturing. Default 250.' },
+            },
+            required: ['roi'],
             additionalProperties: false,
         },
     },
@@ -896,6 +935,36 @@ const tools = [
         },
     },
     {
+        name: 'windows_ui_wait',
+        description: 'Wait until an element matching name, automationId, className or controlType appears (or disappears) in a window, then return the matches. It polls UI Automation, takes no screenshot, and needs no round trip from you, so use it after a click or a key that opens a dialog, a menu or a panel. Returns waitedMs and the matches for a following ui_click.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                ...targetProperties,
+                index: undefined,
+                state: { type: 'string', enum: ['appear', 'disappear'], description: 'Wait for the element to appear (default) or to go away.' },
+                timeoutMs: { type: 'integer', minimum: 100, maximum: 300000, description: 'Give up after this long. Default 15000.' },
+                pollMs: { type: 'integer', minimum: 20, maximum: 2000, description: 'How often to look again. Default 100.' },
+                includeOffscreen: { type: 'boolean', description: 'Count off-screen elements as present. Default true, because a window that is not in front marks its controls off screen and they still exist. Pass false to wait only for controls the user can see.' },
+            },
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'windows_ui_text',
+        description: 'Read the visible text of a window through UI Automation as plain text: labels, document text, edit values, list and tree rows. No screenshot and no image tokens, so it is the cheapest way to read a quest, a log, a dialog or a status line. Honors maxChars and maxNodes and reports truncated.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                window: windowParam,
+                maxChars: { type: 'integer', minimum: 100, maximum: 50000, description: 'Text limit. Default 4000.' },
+                maxNodes: { type: 'integer', minimum: 100, maximum: 20000, description: 'Element scan limit. Default 4000.' },
+                includeOffscreen: { type: 'boolean', description: 'Also read elements marked off screen. Default false.' },
+            },
+            additionalProperties: false,
+        },
+    },
+    {
         name: 'windows_wait_for_window',
         description: 'Wait until a top-level window with a matching title and/or process appears, then return it. Use after launching an app whose main window appears late.',
         inputSchema: {
@@ -937,7 +1006,7 @@ const tools = [
     },
     {
         name: 'run_action_batch',
-        description: 'Run an ordered list of desktop actions in one call: focus, move, move_relative, click, drag, scroll, key, keys, type, wait, verify_window, verify_pixel, verify_change. Returns every step result, the window state and a post-batch screenshot. This reply already holds the screen after the batch, so do not call windows_screenshot right after a batch; read this image instead. Pass screenshot: false when only the input matters and no image is needed. A guard (on by default) polls the session input tick and the pointer, so it aborts the rest of the batch the moment the user moves the mouse or presses a key (or presses CTRL+ALT+SHIFT+X) and reports interrupted_by_user: true. Set guard: false to turn the guard off.',
+        description: 'Run an ordered list of desktop actions in one call: focus, move, move_relative, click, drag, scroll, key, keys, type, wait, wait_stable, verify_window, verify_pixel, verify_change. Prefer wait_stable over a fixed wait for a load, a tool run or any screen that changes: it returns when the pixels stop changing, so it is both faster and safer than a guessed duration. Returns every step result, the window state and a post-batch screenshot. This reply already holds the screen after the batch, so do not call windows_screenshot right after a batch; read this image instead. Pass screenshot: false when only the input matters and no image is needed. A guard (on by default) polls the session input tick and the pointer, so it aborts the rest of the batch the moment the user moves the mouse or presses a key (or presses CTRL+ALT+SHIFT+X) and reports interrupted_by_user: true. Set guard: false to turn the guard off.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -951,7 +1020,7 @@ const tools = [
                         properties: {
                             type: {
                                 type: 'string',
-                                enum: ['focus', 'move', 'move_relative', 'click', 'drag', 'scroll', 'key', 'keys', 'type', 'wait', 'verify_window', 'verify_pixel', 'verify_change'],
+                                enum: ['focus', 'move', 'move_relative', 'click', 'drag', 'scroll', 'key', 'keys', 'type', 'wait', 'wait_stable', 'verify_window', 'verify_pixel', 'verify_change'],
                                 description: 'Step kind.',
                             },
                             window: windowParam,
@@ -987,12 +1056,16 @@ const tools = [
                             text: { type: 'string', description: 'type step: text to type.' },
                             intervalMs: { type: 'integer', minimum: 0, maximum: 2000, description: 'type step: delay per character. Default 12-35 ms random (fast). Pass 70-120 only for human-like pacing.' },
                             ms: { type: 'integer', minimum: 0, maximum: 600000, description: 'wait step duration.' },
+                            settleMs: { type: 'integer', minimum: 50, maximum: 60000, description: 'wait_stable: how long the pixels must stay unchanged before the step returns. Default 400.' },
+                            pollMs: { type: 'integer', minimum: 20, maximum: 2000, description: 'wait_stable: how often to compare the pixels. Default 60.' },
+                            changedPercent: { type: 'number', minimum: 0.01, maximum: 100, description: 'wait_stable: percentage of grid cells that must change to count as movement. Default 0.3, about one cell in a 30x15 grid: a short line of new text resets the timer, a blinking caret usually does not.' },
+                            minChangedCells: { type: 'integer', minimum: 1, maximum: 2000, description: 'wait_stable: cells that must change before the step calls it movement. Default 2, so a blinking caret does not keep it waiting.' },
                             amount: { type: 'integer', description: 'scroll step wheel notches.' },
                             horizontal: { type: 'boolean' },
                             title: { type: 'string', description: 'verify_window title filter.' },
                             process: { type: 'string', description: 'verify_window process filter.' },
                             color: { type: 'string', description: 'verify_pixel expected #RRGGBB.' },
-                            tolerance: { type: 'integer', minimum: 0, maximum: 255, description: 'verify_pixel per-channel tolerance. Default 0.' },
+                            tolerance: { type: 'integer', minimum: 0, maximum: 255, description: 'verify_pixel per-channel tolerance (default 0); wait_stable per-cell luminance tolerance (default 5).' },
                             timeoutMs: { type: 'integer', minimum: 100, maximum: 600000, description: 'verify step timeout.' },
                         },
                         required: ['type'],
@@ -1170,6 +1243,9 @@ const actions = {
     windows_ui_click: { action: 'ui_click', timeout: 120000 },
     windows_ui_set_value: { action: 'ui_set_value', timeout: 120000 },
     windows_ui_focus: { action: 'ui_focus', timeout: 120000 },
+    windows_ui_wait: { action: 'ui_wait', timeout: 320000 },
+    windows_ui_text: { action: 'ui_text', timeout: 120000 },
+    windows_zoom: { action: 'zoom', timeout: 120000 },
     windows_wait_for_window: { action: 'wait_for_window', timeout: 320000 },
     windows_launch: { action: 'launch', timeout: 320000 },
     windows_close_window: { action: 'close_window', timeout: 30000 },
@@ -1187,7 +1263,7 @@ async function callTool(name, args) {
     const entry = actions[name];
     if (!entry) throw new Error(`Unknown tool: ${name}`);
     const result = await serial(() => callPowerShellWarm(entry.action, args, entry.timeout));
-    const shotPath = name === 'windows_screenshot'
+    const shotPath = name === 'windows_screenshot' || name === 'windows_zoom'
         ? result.path
         : name === 'run_action_batch' || name === 'launch_and_inspect_app'
             ? (result.screenshot?.path ?? result.batch?.screenshot?.path)
@@ -1230,6 +1306,7 @@ rl.on('line', async (line) => {
                 serverInfo: { name: 'windows-desktop', version: '2.1.0' },
             },
         });
+        warmWorker();
         return;
     }
     if (method === 'notifications/initialized') return;

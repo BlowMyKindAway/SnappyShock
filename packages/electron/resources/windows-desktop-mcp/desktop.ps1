@@ -770,6 +770,8 @@ public static class SafetyMonitor
 
     public static void Stop()
     {
+        // A finished batch disarms the monitor; a stale flag must not make the
+        // next standalone click or move report itself as interrupted.
         lock (stateLock)
         {
             armed = false;
@@ -1153,6 +1155,46 @@ function Get-RegionHash {
     $bitmap = Get-RegionBitmap -X $X -Y $Y -Width $Width -Height $Height
     try { return (Get-BitmapHash $bitmap) }
     finally { $bitmap.Dispose() }
+}
+
+# A coarse luminance grid. A pixel-exact hash changes for a blinking caret or a
+# taskbar clock, so a screen that is really still would never settle. The grid
+# keeps the layout and drops those single-cell changes.
+function Get-RegionSignature {
+    param([int]$X, [int]$Y, [int]$Width, [int]$Height, [int]$Cols = 24, [int]$Rows = 14)
+    $bitmap = Get-RegionBitmap -X $X -Y $Y -Width $Width -Height $Height
+    $small = New-Object System.Drawing.Bitmap($Cols, $Rows, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [System.Drawing.Graphics]::FromImage($small)
+    try {
+        $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $graphics.DrawImage($bitmap, 0, 0, $Cols, $Rows)
+    } finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
+    try {
+        $values = New-Object int[] ($Cols * $Rows)
+        for ($row = 0; $row -lt $Rows; $row++) {
+            for ($col = 0; $col -lt $Cols; $col++) {
+                $pixel = $small.GetPixel($col, $row)
+                $values[($row * $Cols) + $col] = [int][Math]::Round(($pixel.R + $pixel.G + $pixel.B) / 3.0)
+            }
+        }
+        return ,$values
+    } finally {
+        $small.Dispose()
+    }
+}
+
+function Get-SignatureChange {
+    param([int[]]$First, [int[]]$Second, [int]$Tolerance = 10)
+    if ($null -eq $First -or $null -eq $Second -or $First.Length -ne $Second.Length) { return 1.0 }
+    $changed = 0
+    for ($index = 0; $index -lt $First.Length; $index++) {
+        if ([Math]::Abs($First[$index] - $Second[$index]) -gt $Tolerance) { $changed += 1 }
+    }
+    return ($changed / [double]$First.Length)
 }
 
 $script:FrameStatePath = Join-Path $env:TEMP 'opencode\windows-desktop\frame-state.json'
@@ -2037,6 +2079,103 @@ function Invoke-BatchStep {
             }
             return [ordered]@{ waitedMs = $waitMs }
         }
+        'wait_stable' {
+            # Returns as soon as the watched pixels stop changing, so a caller no
+            # longer has to guess a fixed wait that either stalls too long or
+            # returns before the app is ready.
+            $x = 0; $y = 0; $width = 0; $height = 0
+            if ($null -ne $Step.x) { $x = [int]$Step.x }
+            if ($null -ne $Step.y) { $y = [int]$Step.y }
+            if ($null -ne $Step.width) { $width = [int]$Step.width }
+            if ($null -ne $Step.height) { $height = [int]$Step.height }
+            if ($width -le 0 -or $height -le 0) {
+                $targetWindow = $null
+                if ($null -ne $Step.window -and -not [string]::IsNullOrWhiteSpace([string]$Step.window)) {
+                    $targetWindow = Resolve-Window $Step.window
+                } elseif ($null -ne $script:batchContext.window) {
+                    $targetWindow = $script:batchContext.window
+                }
+                if ($null -ne $targetWindow) {
+                    $rect = Get-CaptureRect ([IntPtr]$targetWindow.hwnd)
+                    $x = $rect.Left; $y = $rect.Top
+                    $width = $rect.Right - $rect.Left
+                    $height = $rect.Bottom - $rect.Top
+                } else {
+                    $x = [NativeMethods]::GetSystemMetrics(76)
+                    $y = [NativeMethods]::GetSystemMetrics(77)
+                    $width = [NativeMethods]::GetSystemMetrics(78)
+                    $height = [NativeMethods]::GetSystemMetrics(79)
+                }
+            }
+            if ($width -le 0 -or $height -le 0) { throw 'The watched area is empty.' }
+            $settleMs = 400
+            if ($null -ne $Step.settleMs) { $settleMs = [Math]::Max(50, [int]$Step.settleMs) }
+            $timeout = 15000
+            if ($null -ne $Step.timeoutMs) { $timeout = [Math]::Max(100, [int]$Step.timeoutMs) }
+            $pollMs = 60
+            if ($null -ne $Step.pollMs) { $pollMs = [Math]::Max(20, [int]$Step.pollMs) }
+            # A still screen measured a delta of at most 2, so 5 catches one thin
+            # line of new text and still ignores capture noise.
+            $tolerance = 5
+            if ($null -ne $Step.tolerance) { $tolerance = [Math]::Max(0, [int]$Step.tolerance) }
+            # A blinking caret moves a single cell. Real work moves more than one.
+            $minChangedCells = 2
+            if ($null -ne $Step.minChangedCells) { $minChangedCells = [Math]::Max(1, [int]$Step.minChangedCells) }
+            # One changed cell in a 30x15 grid is already 0.22%, and a short line
+            # of new text moves only a few cells, so the bar has to be low.
+            $changedPercent = 0.3
+            if ($null -ne $Step.changedPercent) { $changedPercent = [Math]::Max(0.01, [double]$Step.changedPercent) }
+            # One grid cell is about 48 px, so one typed character is visible and
+            # a whole-screen watch does not sample millions of pixels.
+            $cols = [Math]::Min(64, [Math]::Max(24, [int][Math]::Round($width / 48.0)))
+            $rows = [Math]::Min(36, [Math]::Max(14, [int][Math]::Round($height / 48.0)))
+            $watchStarted = Get-Date
+            $deadline = $watchStarted.AddMilliseconds($timeout)
+            $previousSignature = $null
+            $stableSince = $null
+            $lastChange = 0.0
+            while ((Get-Date) -lt $deadline) {
+                if ([SafetyMonitor]::Interrupted) { return [ordered]@{ interrupted = $true } }
+                $currentSignature = Get-RegionSignature -X $x -Y $y -Width $width -Height $height -Cols $cols -Rows $rows
+                if ($null -eq $previousSignature) {
+                    $previousSignature = $currentSignature
+                    $stableSince = Get-Date
+                    Start-Sleep -Milliseconds $pollMs
+                    continue
+                }
+                $lastChange = Get-SignatureChange -First $previousSignature -Second $currentSignature -Tolerance $tolerance
+                $previousSignature = $currentSignature
+                $now = Get-Date
+                # $lastChange is a fraction; changedPercent is a percentage.
+                $changedCellsNow = [int][Math]::Round($lastChange * $cols * $rows)
+                $moved = ($changedCellsNow -ge $minChangedCells) -and (($lastChange * 100.0) -ge $changedPercent)
+                if (-not $moved) {
+                    if (($now - $stableSince).TotalMilliseconds -ge $settleMs) {
+                        return [ordered]@{
+                            settled = $true
+                            timedOut = $false
+                            waitedMs = [int](($now - $watchStarted).TotalMilliseconds)
+                            changePercent = [Math]::Round($lastChange * 100, 3)
+                            changedCells = [int][Math]::Round($lastChange * $cols * $rows)
+                            grid = "$cols x $rows"
+                            region = [ordered]@{ x = $x; y = $y; width = $width; height = $height }
+                        }
+                    }
+                } else {
+                    $stableSince = $now
+                }
+                Start-Sleep -Milliseconds $pollMs
+            }
+            return [ordered]@{
+                settled = $false
+                timedOut = $true
+                waitedMs = $timeout
+                changePercent = [Math]::Round($lastChange * 100, 3)
+                changedCells = [int][Math]::Round($lastChange * $cols * $rows)
+                grid = "$cols x $rows"
+                region = [ordered]@{ x = $x; y = $y; width = $width; height = $height }
+            }
+        }
         'verify_window' {
             $timeout = 5000
             if ($null -ne $Step.timeoutMs) { $timeout = [Math]::Max(100, [int]$Step.timeoutMs) }
@@ -2268,6 +2407,25 @@ function Invoke-Request {
 
         'screenshot' {
             $result = Invoke-Screenshot -Capture $payload
+            $result['ok'] = $true
+            Respond $result
+        }
+
+        'zoom' {
+            # A crop at native resolution: small image, sharp text, and no loss
+            # from downscaling the whole screen.
+            if ($null -eq $payload.roi) { throw 'roi is required: give x, y, width and height.' }
+            $capture = [pscustomobject]@{
+                window = $payload.window
+                screen = $payload.screen
+                monitor = $payload.monitor
+                roi = $payload.roi
+                delayMs = $payload.delayMs
+                path = $payload.path
+                maxWidth = 0
+            }
+            if ($null -ne $payload.maxWidth) { $capture.maxWidth = [Math]::Max(0, [int]$payload.maxWidth) }
+            $result = Invoke-Screenshot -Capture $capture
             $result['ok'] = $true
             Respond $result
         }
@@ -2584,6 +2742,147 @@ function Invoke-Request {
             if (-not (Ensure-Foreground ([IntPtr]$target.Window.hwnd) 4000)) { throw "Could not bring '$($target.Window.title)' to the foreground." }
             $target.Match.Element.SetFocus()
             Respond ([ordered]@{ ok = $true; window = $target.Window; controlType = $target.Match.controlType; name = $target.Match.name })
+        }
+
+        'ui_wait' {
+            $timeoutMs = 15000
+            if ($null -ne $payload.timeoutMs) { $timeoutMs = [Math]::Min(300000, [Math]::Max(100, [int]$payload.timeoutMs)) }
+            $pollMs = 100
+            if ($null -ne $payload.pollMs) { $pollMs = [Math]::Min(2000, [Math]::Max(20, [int]$payload.pollMs)) }
+            $state = 'appear'
+            if ($null -ne $payload.state -and -not [string]::IsNullOrWhiteSpace([string]$payload.state)) { $state = [string]$payload.state }
+            if ($state -ne 'appear' -and $state -ne 'disappear') { throw 'state must be appear or disappear.' }
+            # A window that is not in front reports its controls as off screen, so
+            # counting them as present is the useful default. windows_ui_find does
+            # the same, and both then agree on what exists.
+            $includeOffscreen = $true
+            if ($null -ne $payload.includeOffscreen) { $includeOffscreen = [bool]$payload.includeOffscreen }
+            $criteria = [pscustomobject]@{
+                name = $payload.name
+                nameMatch = $payload.nameMatch
+                automationId = $payload.automationId
+                className = $payload.className
+                controlType = $payload.controlType
+            }
+            $hasCriterion = $false
+            foreach ($value in @($criteria.name, $criteria.automationId, $criteria.className, $criteria.controlType)) {
+                if ($null -ne $value -and -not [string]::IsNullOrEmpty([string]$value)) { $hasCriterion = $true }
+            }
+            if (-not $hasCriterion) { throw 'Give at least one of name, automationId, className, or controlType.' }
+            $windowInfo = Resolve-Window $payload.window
+            $script:uiaCalibration = Get-UiaCalibration $windowInfo
+            $started = Get-Date
+            $deadline = $started.AddMilliseconds($timeoutMs)
+            $lastError = ''
+            $lastMatchCount = 0
+            $lastOffscreen = 0
+            while ($true) {
+                $matches = @()
+                try {
+                    $root = Get-UiaRoot $windowInfo
+                    $matches = @(Find-UiaElements -Root $root -Criteria $criteria)
+                    $lastMatchCount = $matches.Count
+                    if (-not $includeOffscreen) {
+                        $matches = @($matches | Where-Object { $_.offscreen -ne $true })
+                        $lastOffscreen = $lastMatchCount - $matches.Count
+                    }
+                    $lastError = ''
+                } catch {
+                    $lastError = $_.Exception.Message
+                    # The app may have restarted under the same title; find it again.
+                    try { $windowInfo = Resolve-Window $payload.window } catch { }
+                }
+                $found = $matches.Count -gt 0
+                if ($found -eq ($state -eq 'appear')) {
+                    $public = @($matches | Select-Object -First 20 | ForEach-Object {
+                        [ordered]@{
+                            index = $_.index
+                            controlType = $_.controlType
+                            name = $_.name
+                            automationId = $_.automationId
+                            className = $_.className
+                            bounds = $_.bounds
+                            enabled = $_.enabled
+                            offscreen = $_.offscreen
+                        }
+                    })
+                    Respond ([ordered]@{
+                        ok = $true
+                        state = $state
+                        found = $found
+                        waitedMs = [int]((Get-Date) - $started).TotalMilliseconds
+                        count = $matches.Count
+                        returned = $public.Count
+                        matches = $public
+                        window = $windowInfo
+                        pollMs = $pollMs
+                    })
+                }
+                if ((Get-Date) -ge $deadline) { break }
+                Start-Sleep -Milliseconds $pollMs
+            }
+            $hint = ''
+            if (-not [string]::IsNullOrWhiteSpace($lastError)) { $hint = " Last UI Automation error: $lastError" }
+            throw "The element did not reach state $state within ${timeoutMs}ms while watching '$($windowInfo.title)' (hwnd $($windowInfo.hwnd)); last scan found $lastMatchCount matching elements, $lastOffscreen of them off screen.$hint"
+        }
+
+        'ui_text' {
+            $windowInfo = Resolve-Window $payload.window
+            $script:uiaCalibration = Get-UiaCalibration $windowInfo
+            $root = Get-UiaRoot $windowInfo
+            $maxChars = 4000
+            if ($null -ne $payload.maxChars) { $maxChars = [Math]::Min(50000, [Math]::Max(100, [int]$payload.maxChars)) }
+            $maxNodes = 4000
+            if ($null -ne $payload.maxNodes) { $maxNodes = [Math]::Min(20000, [Math]::Max(100, [int]$payload.maxNodes)) }
+            $includeOffscreen = $false
+            if ($null -ne $payload.includeOffscreen) { $includeOffscreen = [bool]$payload.includeOffscreen }
+            # Buttons and menus repeat their label; the reading tools want prose,
+            # values and list rows only.
+            $wanted = @('Text', 'Document', 'Edit', 'ListItem', 'TreeItem', 'Hyperlink', 'HeaderItem', 'DataItem', 'TabItem', 'TitleBar')
+            $all = $null
+            try { $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) }
+            catch { throw "UI Automation could not read this window: $($_.Exception.Message)" }
+            $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+            $parts = New-Object 'System.Collections.Generic.List[string]'
+            $nodes = 0
+            $chars = 0
+            $truncated = $false
+            foreach ($element in $all) {
+                if ($nodes -ge $maxNodes) { $truncated = $true; break }
+                $nodes += 1
+                $info = New-UiaInfo -Element $element -Index ($nodes - 1)
+                if (-not $includeOffscreen -and $info.offscreen -eq $true) { continue }
+                # Notepad and other native editors report their text as a Pane
+                # whose class name is the edit control, so the class counts too.
+                $isTextControl = ($wanted -contains $info.controlType) -or ($info.className -match '^(Edit|RichEdit|RichEditD2DPT|Scintilla|MEMO|TEXTAREA)')
+                if (-not $isTextControl) { continue }
+                $text = [string]$info.name
+                if ([string]::IsNullOrWhiteSpace($text)) {
+                    try {
+                        $pattern = $element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+                        $text = [string]$pattern.Current.Value
+                    } catch { $text = '' }
+                }
+                $text = ($text -replace '\s+', ' ').Trim()
+                if ([string]::IsNullOrWhiteSpace($text)) { continue }
+                if (-not $seen.Add($text)) { continue }
+                if (($chars + $text.Length) -gt $maxChars) {
+                    $text = $text.Substring(0, [Math]::Max(0, $maxChars - $chars))
+                    $truncated = $true
+                }
+                $chars += $text.Length
+                $parts.Add($text)
+                if ($truncated) { break }
+            }
+            $body = ($parts -join "`n")
+            Respond ([ordered]@{
+                ok = $true
+                window = $windowInfo
+                count = $parts.Count
+                chars = $body.Length
+                truncated = $truncated
+                text = $body
+            })
         }
 
         'wait_for_window' {
