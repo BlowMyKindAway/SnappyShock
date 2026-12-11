@@ -117,6 +117,37 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
   },
   {
+    id: 'windows-desktop',
+    name: 'Windows Desktop',
+    publisher: 'SnapyShock',
+    verified: true,
+    descriptionKey: 'integrationsCatalog.entry.windows-desktop.description',
+    detailsKey: 'integrationsCatalog.entry.windows-desktop.details',
+    categories: ['snapyshock', 'ai'],
+    icon: 'computer',
+    homepage: 'https://github.com/BlowMyKindAway/SnappyShock',
+    status: 'stable',
+    inputs: [
+      {
+        id: 'serverPath',
+        labelKey: 'integrationsCatalog.input.windowsDesktopServerPath',
+        placeholder: 'C:/Users/<you>/AppData/Local/Programs/SnapyShock/resources/windows-desktop-mcp/server.mjs',
+        required: true,
+      },
+    ],
+    components: [
+      {
+        kind: 'mcp',
+        auth: 'none',
+        local: {
+          command: ['node', '{serverPath}'],
+          timeoutMs: LOCAL_TIMEOUT_MS,
+          requires: ['node'],
+        },
+      },
+    ],
+  },
+  {
     id: 'saux-unblocker',
     name: 'Saux Unblocker',
     publisher: 'Saux',
@@ -2508,7 +2539,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
   },
 ];
 
-export const CATALOG_FEATURED_IDS: readonly string[] = ['linear', 'github', 'atlassian', 'figma', 'supabase', 'cloudflare'];
+export const CATALOG_FEATURED_IDS: readonly string[] = ['windows-desktop', 'linear', 'github', 'atlassian', 'figma', 'supabase', 'cloudflare'];
 
 export const CATALOG_CATEGORY_ORDER: readonly CatalogCategory[] = ['product', 'snapyshock', 'code', 'design', 'cloud', 'data', 'quality', 'ai', 'other'];
 

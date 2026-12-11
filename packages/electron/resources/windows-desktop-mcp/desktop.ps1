@@ -770,10 +770,16 @@ public static class SafetyMonitor
 
     public static void Stop()
     {
-        armed = false;
-        expectedX = int.MinValue;
-        expectedY = int.MinValue;
-        lastSyntheticTick = -1;
+        lock (stateLock)
+        {
+            armed = false;
+            interrupted = false;
+            interruptKind = "";
+            interruptDetail = "";
+            expectedX = int.MinValue;
+            expectedY = int.MinValue;
+            lastSyntheticTick = -1;
+        }
     }
 
     public static void NoteSyntheticInput()
@@ -801,8 +807,11 @@ public static class SafetyMonitor
 
     public static bool Poll()
     {
+        // A finished batch disarms the monitor; a stale flag must not make the
+        // next standalone click or move report itself as interrupted.
+        if (!armed) return false;
         if (interrupted) return true;
-        if (!armed || lastSyntheticTick < 0) return false;
+        if (lastSyntheticTick < 0) return false;
 
         long tick = NativeMethods.GetLastInputTick();
         if (tick >= 0 && tick != lastSyntheticTick)
