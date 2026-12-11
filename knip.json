@@ -5,6 +5,7 @@
     "packages/mobile/ios/App/App/public/**",
     "packages/sdk/examples/**",
     "packages/web/build/**",
+    "packages/electron/resources/**",
   ],
   "workspaces": {
     ".": {

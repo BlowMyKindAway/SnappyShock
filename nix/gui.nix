@@ -232,6 +232,7 @@ stdenv.mkDerivation {
     cp -a "${self}/packages/electron/resources/icons/icon.png" \
       "${self}/packages/electron/resources/icons/app-icon.png" \
       "${self}/packages/electron/resources/icons/tray" "$resources/icons/"
+    cp -a "${self}/packages/electron/resources/windows-desktop-mcp" "$resources/windows-desktop-mcp"
     mkdir -p "$out/bin"
     platformFlags=()
     ${lib.optionalString stdenv.hostPlatform.isLinux ''

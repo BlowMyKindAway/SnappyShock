@@ -21,6 +21,8 @@ export default defineConfig({
   ignorePatterns: [
     "**/node_modules/**",
     "**/dist/**",
+    // App resources shipped verbatim (bundled helper servers), not app source.
+    "packages/*/resources/**",
     "**/ios/**",
     "**/android/**",
   ],

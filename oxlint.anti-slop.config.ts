@@ -24,6 +24,8 @@ export default defineConfig({
     ".tmp/**",
     // Bundles built from the TypeScript sources beside them; the sources are linted.
     "packages/sdk/examples/**/*.js",
+    // App resources shipped verbatim (bundled helper servers), not app source.
+    "packages/*/resources/**",
     "patches/**",
     "bun-patches/**",
     "tools/oxlint/**",

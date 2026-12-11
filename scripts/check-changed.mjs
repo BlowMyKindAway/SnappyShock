@@ -34,6 +34,9 @@ import { resolveBunExecutable } from './lib/bun-executable.mjs';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OXLINT_CONFIG = path.join(REPO_ROOT, 'oxlint.anti-slop.config.ts');
 const LINTABLE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
+// App resources are shipped verbatim from another project (bundled helper
+// servers) and carry their own style, so the source gates do not read them.
+const VENDORED_FILE = /^packages\/[^/]+\/resources\//;
 const SIZE_LIMIT = 800;
 const SIZED_FILE = /^packages\/[^/]+\/.*\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const SIZE_EXEMPT = /(\.(test|spec|vitest|fixture|test-support|bench)\.|\/(__tests__|tests?)\/|\/i18n\/messages\/|\.i18n\.ts$|\.d\.ts$|\.generated\.)/;
@@ -51,7 +54,7 @@ const readBase = (argv) => {
 const listChangedFiles = (base) => {
   const tracked = git(['diff', '--name-only', '--diff-filter=AMR', base]).split('\n');
   const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n');
-  return [...new Set([...tracked, ...untracked])].filter((file) => LINTABLE_FILE.test(file));
+  return [...new Set([...tracked, ...untracked])].filter((file) => LINTABLE_FILE.test(file) && !VENDORED_FILE.test(file));
 };
 
 /** Old path of every move, including a body moved behind a rewritten entry. */

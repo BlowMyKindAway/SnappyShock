@@ -282,6 +282,7 @@ IPC results if its endpoint changes while the read is pending.
 | `scripts/rebuild-native.mjs` | Rebuilds native modules against the Electron runtime |
 | `scripts/package.mjs` | Runs `electron-builder`, with unsigned Windows builds when signing env is missing. With `SNAPYSHOCK_DESKTOP_CHANNEL=canary` it passes the configuration from `scripts/canary-build-config.mjs`, which swaps in the Canary icons |
 | `scripts/windows-signpath.mjs` | Two-pass Windows build for SignPath signing, and the electron-builder sign hook it uses (see *Windows signing through SignPath*) |
+| `resources/windows-desktop-mcp/` | Windows desktop-automation MCP server (`server.mjs` plus the PowerShell engine `desktop.ps1`): windows, screenshots, mouse, keyboard, UI Automation and guarded action batches. `extraResources` ships it as `Resources/windows-desktop-mcp`; a user adds it in Settings, MCP, with `node <resources>/windows-desktop-mcp/server.mjs`. Windows only |
 | `resources/` | Packaged web assets, icons, macOS entitlements, and the NSIS include for the Windows installer. Every file in `resources/icons` is written by `bun run brand:generate` (`scripts/brand`); do not edit them by hand. `resources/icons-canary` holds Canary's: its `AppIcon.icon` is hand-made, the rest is generated from it |
 
 ## Development

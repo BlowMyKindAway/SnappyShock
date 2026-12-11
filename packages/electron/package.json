@@ -134,6 +134,10 @@
       {
         "from": "resources/notifier",
         "to": "notifier"
+      },
+      {
+        "from": "resources/windows-desktop-mcp",
+        "to": "windows-desktop-mcp"
       }
     ],
     "afterPack": "scripts/after-pack.cjs",
