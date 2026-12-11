@@ -676,7 +676,7 @@ const targetProperties = {
 const tools = [
     {
         name: 'windows_list_windows',
-        description: 'List top-level windows with hwnd, title, process, pid, class name, bounds, visibility and minimized state. Call this first when a window target is ambiguous.',
+        description: 'List top-level windows with hwnd, title, process, pid, class name, bounds, visibility and minimized state. Hidden, cloaked (other virtual desktop), zero-size and untitled windows stay out unless includeInvisible is true. Call this first when a window target is ambiguous.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -745,6 +745,53 @@ const tools = [
                 delayMs: { type: 'integer', minimum: 0, maximum: 5000, description: 'Wait after focusing a window before capturing. Default 250.' },
             },
             required: ['roi'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'run_powershell',
+        description: "Run a PowerShell command in a hidden child process and return stdout, stderr, exitCode and durationMs. Use it for files and folders: list a directory, read or write a file, check a process, or any small script. It opens no console window and sends no input to the desktop, so it replaces a console launch plus a look at the screen. The child runs with -NoProfile -NonInteractive; pass workingDirectory to start elsewhere. A command that runs past timeoutMs (default 60000) is killed and reported with timedOut: true.",
+        inputSchema: {
+            type: 'object',
+            properties: {
+                command: { type: 'string', description: 'PowerShell script to run. Several lines are allowed.' },
+                timeoutMs: { type: 'integer', minimum: 100, maximum: 600000, description: 'Kill the command after this many milliseconds. Default 60000.' },
+                workingDirectory: { type: 'string', description: 'Folder to start in. Default is the current folder of the server.' },
+                maxChars: { type: 'integer', minimum: 200, maximum: 200000, description: 'Cut each stream at this many characters. Default 40000.' },
+            },
+            required: ['command'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'get_clipboard',
+        description: 'Read the clipboard text directly, with chars and lines. Use it to check what a copy or cut put there instead of pasting into a window and looking at the screen.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    },
+    {
+        name: 'set_clipboard',
+        description: 'Put text on the clipboard and read it back, so the reply proves the write (verified: true). Paste it with windows_keys "CTRL+V", or with windows_key "CTRL+V".',
+        inputSchema: {
+            type: 'object',
+            properties: { text: { type: 'string', description: 'Text to put on the clipboard. An empty string clears it.' } },
+            required: ['text'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'move_resize_window',
+        description: 'Move and resize a window to exact physical pixels with SetWindowPos, restoring it first when it is maximized or minimized. No Snap Assist popup and no keyboard shortcut. Omitting x, y, width or height keeps the current value. It does not change focus unless focus is true.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                window: windowParam,
+                x: { type: 'integer', description: 'Left edge in physical screen pixels.' },
+                y: { type: 'integer', description: 'Top edge in physical screen pixels.' },
+                width: { type: 'integer', minimum: 120, description: 'Outer window width in physical pixels.' },
+                height: { type: 'integer', minimum: 80, description: 'Outer window height in physical pixels.' },
+                focus: { type: 'boolean', description: 'Bring the window to the foreground after the move. Default false.' },
+            },
+            required: ['window'],
             additionalProperties: false,
         },
     },
@@ -1227,6 +1274,10 @@ const tools = [
 ];
 
 const actions = {
+    run_powershell: { action: 'shell', timeout: 620000 },
+    get_clipboard: { action: 'clipboard_get', timeout: 30000 },
+    set_clipboard: { action: 'clipboard_set', timeout: 30000 },
+    move_resize_window: { action: 'window_set_rect', timeout: 30000 },
     windows_list_windows: { action: 'list_windows', timeout: 30000 },
     windows_list_monitors: { action: 'list_monitors', timeout: 30000 },
     windows_screenshot: { action: 'screenshot', timeout: 60000 },
@@ -1303,7 +1354,7 @@ rl.on('line', async (line) => {
             result: {
                 protocolVersion: '2024-11-05',
                 capabilities: { tools: {} },
-                serverInfo: { name: 'windows-desktop', version: '2.1.0' },
+                serverInfo: { name: 'windows-desktop', version: '2.2.0' },
             },
         });
         warmWorker();

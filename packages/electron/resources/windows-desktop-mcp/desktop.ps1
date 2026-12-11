@@ -69,12 +69,16 @@ public static class NativeMethods
     [DllImport("kernel32.dll", CharSet = CharSet.Auto)] public static extern IntPtr GetModuleHandle(string lpModuleName);
     [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint uPeriod);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern short VkKeyScan(char ch);
 
     public delegate IntPtr LowLevelProc(int nCode, IntPtr wParam, IntPtr lParam);
     public delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
 
     public const int SW_RESTORE = 9;
     public const int SW_SHOW = 5;
+    public const uint SWP_NOZORDER = 0x0004;
+    public const uint SWP_NOACTIVATE = 0x0010;
     public const uint WM_CLOSE = 0x0010;
     public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     public const int DWMWA_CLOAKED = 14;
@@ -297,8 +301,20 @@ public static class NativeMethods
 
     public static void TypeText(string text) { TypeTextHuman(text, 0, 0); }
 
-    public static ushort ParseKey(string name)
+    public static ushort ParseKey(string name) { bool shift; return ParseKeyEx(name, out shift); }
+
+    // PowerShell cannot pass a C# out parameter reliably, so the shift flag
+    // travels as a small int array: { virtual key, 1 when shift is needed }.
+    public static int[] KeyInfo(string name)
     {
+        bool shift;
+        ushort vk = ParseKeyEx(name, out shift);
+        return new int[] { (int)vk, shift ? 1 : 0 };
+    }
+
+    public static ushort ParseKeyEx(string name, out bool shift)
+    {
+        shift = false;
         name = name.Trim().ToUpperInvariant();
         switch (name)
         {
@@ -328,11 +344,27 @@ public static class NativeMethods
             case "APPS": case "MENU": return 0x5D;
             case "PLUS": return 0xBB;
             case "MINUS": return 0xBD;
+            case "MULTIPLY": return 0x6A;
+            case "ADD": return 0x6B;
+            case "SEPARATOR": return 0x6C;
+            case "SUBTRACT": return 0x6D;
+            case "DECIMAL": return 0x6E;
+            case "DIVIDE": return 0x6F;
         }
+        // NUMPAD0 ... NUMPAD9
+        if (name.Length == 7 && name.StartsWith("NUMPAD") && name[6] >= '0' && name[6] <= '9') return (ushort)(0x60 + (name[6] - '0'));
         if (name.Length == 1)
         {
             char c = name[0];
             if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) return (ushort)c;
+            // Punctuation such as * + - / : ! uses the layout mapping, and the
+            // shift bit is remembered so the caller can hold SHIFT around it.
+            short scan = VkKeyScan(c);
+            if (scan != -1)
+            {
+                shift = ((scan >> 8) & 0x01) != 0;
+                return (ushort)(scan & 0xFF);
+            }
         }
         if (name.Length >= 2 && name[0] == 'F')
         {
@@ -350,7 +382,9 @@ public static class NativeMethods
         if (parts.Length == 0) throw new ArgumentException("empty key combo");
         List<ushort> mods = new List<ushort>();
         for (int i = 0; i < parts.Length - 1; i++) mods.Add(ParseKey(parts[i]));
-        ushort key = ParseKey(parts[parts.Length - 1]);
+        bool shiftNeeded;
+        ushort key = ParseKeyEx(parts[parts.Length - 1], out shiftNeeded);
+        if (shiftNeeded && !mods.Contains(0x10)) mods.Add(0x10);
         foreach (ushort m in mods) { KeyDown(m); System.Threading.Thread.Sleep(20 + rng.Next(21)); }
         KeyTap(key, holdMs);
         System.Threading.Thread.Sleep(18 + rng.Next(18));
@@ -698,6 +732,15 @@ public static class NativeMethods
         return monitors.ToArray();
     }
 
+    // SetWindowPos moves and sizes in one call and never raises the window or
+    // starts Snap Assist, which the Win+Arrow shortcuts do.
+    public static bool MoveResize(IntPtr hwnd, int x, int y, int width, int height)
+    {
+        if (!IsWindow(hwnd)) return false;
+        if (IsWindowVisible(hwnd) && (IsIconic(hwnd) || IsZoomed(hwnd))) ShowWindow(hwnd, SW_RESTORE);
+        return SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
     public static bool ForceForeground(IntPtr hwnd)
     {
         if (!IsWindow(hwnd)) return false;
@@ -874,6 +917,11 @@ try { [void][NativeMethods]::timeBeginPeriod(1) } catch { }
 
 function Respond {
     param($Value)
+    # Every reply carries the window that owns the foreground, so a caller does
+    # not need a second call to learn where its click or key landed.
+    if ($Value -is [System.Collections.IDictionary] -and -not $Value.Contains('foreground')) {
+        try { $Value['foreground'] = Get-ForegroundInfo } catch { }
+    }
     $json = $Value | ConvertTo-Json -Depth 30 -Compress
     if ($script:workerMode) {
         [Console]::Out.Write("`n@@WD@@$json`n")
@@ -1002,6 +1050,12 @@ function New-WindowInfo {
     }
 }
 
+function Get-ForegroundInfo {
+    $handle = [NativeMethods]::GetForegroundWindow()
+    if ($handle -eq [IntPtr]::Zero -or -not [NativeMethods]::IsWindow($handle)) { return $null }
+    try { return (New-WindowInfo $handle) } catch { return $null }
+}
+
 function Get-ActivitySnapshot {
     $idle = [NativeMethods]::GetIdleMilliseconds()
     $foreground = $null
@@ -1032,7 +1086,13 @@ function Get-TopWindows {
     foreach ($handle in $script:enumHandles) {
         if (-not $IncludeInvisible -and -not [NativeMethods]::IsWindowVisible($handle)) { continue }
         if (-not $IncludeInvisible -and [string]::IsNullOrWhiteSpace((Get-WindowTitle $handle))) { continue }
-        $windows.Add((New-WindowInfo $handle))
+        # A window on another virtual desktop is cloaked: visible flag set, no
+        # pixels anywhere. Listing it made callers target a window they cannot
+        # see, so it stays out unless hidden windows were asked for.
+        if (-not $IncludeInvisible -and [NativeMethods]::IsCloaked($handle)) { continue }
+        $info = New-WindowInfo $handle
+        if (-not $IncludeInvisible -and ([int]$info.width -le 0 -or [int]$info.height -le 0)) { continue }
+        $windows.Add($info)
     }
     return $windows.ToArray()
 }
@@ -1119,6 +1179,96 @@ function Resolve-Window {
         throw "No window matched '$([string]$Spec)'. Call windows_list_windows to see titles and processes."
     }
     return $match
+}
+
+function Send-KeyAction {
+    param([uint16]$Vk, [string]$KeyAction, [int]$HoldMs, [bool]$Shift)
+    # A punctuation key such as * needs SHIFT on most layouts.
+    if ($Shift) { [NativeMethods]::KeyDown(0x10); Start-Sleep -Milliseconds 15 }
+    try {
+        if ($KeyAction -eq 'down') { [NativeMethods]::KeyDown($Vk) }
+        elseif ($KeyAction -eq 'up') { [NativeMethods]::KeyUp($Vk) }
+        elseif ($KeyAction -eq 'hold') {
+            if ($HoldMs -le 0) { $HoldMs = 500 }
+            [NativeMethods]::KeyDown($Vk)
+            $elapsed = 0
+            while ($elapsed -lt $HoldMs) {
+                if ([SafetyMonitor]::Interrupted) { break }
+                $chunk = [Math]::Min(25, $HoldMs - $elapsed)
+                Start-Sleep -Milliseconds $chunk
+                $elapsed += $chunk
+            }
+            [NativeMethods]::KeyUp($Vk)
+        } else { [NativeMethods]::KeyTap($Vk, $HoldMs) }
+    } finally {
+        if ($Shift) { [NativeMethods]::KeyUp(0x10) }
+    }
+}
+
+function Invoke-CapturedShell {
+    param([string]$Command, [int]$TimeoutMs = 60000, [string]$WorkingDirectory, [int]$MaxChars = 40000)
+
+    if (-not [string]::IsNullOrWhiteSpace($WorkingDirectory)) {
+        if (-not [System.IO.Directory]::Exists($WorkingDirectory)) { throw "Working directory does not exist: $WorkingDirectory" }
+    }
+    $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if (-not [System.IO.File]::Exists($shell)) { $shell = 'powershell.exe' }
+
+    # The command goes to a temporary .ps1 file instead of stdin: stdin text
+    # arrives with a byte order mark, and PowerShell then reads the first word
+    # of the command as an unknown name.
+    $shellDir = Join-Path $env:TEMP 'opencode\windows-desktop\shell'
+    if (-not [System.IO.Directory]::Exists($shellDir)) { [void][System.IO.Directory]::CreateDirectory($shellDir) }
+    $scriptPath = Join-Path $shellDir ("shell-{0}.ps1" -f [guid]::NewGuid().ToString('n'))
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($scriptPath, $Command + "`n", $utf8)
+
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $shell
+    $info.Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$scriptPath`""
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    try { $info.StandardOutputEncoding = $utf8; $info.StandardErrorEncoding = $utf8 } catch { }
+    if (-not [string]::IsNullOrWhiteSpace($WorkingDirectory)) { $info.WorkingDirectory = $WorkingDirectory }
+
+    $started = Get-Date
+    $process = [System.Diagnostics.Process]::Start($info)
+    $timedOut = $false
+    $exitCode = $null
+    $stdout = ''
+    $stderr = ''
+    try {
+        $outTask = $process.StandardOutput.ReadToEndAsync()
+        $errTask = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit($TimeoutMs)) {
+            $timedOut = $true
+            try { $process.Kill() } catch { }
+            try { [void]$process.WaitForExit(2000) } catch { }
+        }
+        try { $stdout = [string]$outTask.GetAwaiter().GetResult() } catch { }
+        try { $stderr = [string]$errTask.GetAwaiter().GetResult() } catch { }
+        if (-not $timedOut) { try { $process.Refresh(); $exitCode = [int]$process.ExitCode } catch { $exitCode = $null } }
+    } finally {
+        try { $process.Dispose() } catch { }
+        try { [System.IO.File]::Delete($scriptPath) } catch { }
+    }
+
+    $stdoutTruncated = $false
+    $stderrTruncated = $false
+    if ($stdout.Length -gt $MaxChars) { $stdout = $stdout.Substring(0, $MaxChars); $stdoutTruncated = $true }
+    if ($stderr.Length -gt $MaxChars) { $stderr = $stderr.Substring(0, $MaxChars); $stderrTruncated = $true }
+
+    return [ordered]@{
+        exitCode = $exitCode
+        timedOut = $timedOut
+        durationMs = [int]((Get-Date) - $started).TotalMilliseconds
+        stdout = $stdout.TrimEnd()
+        stderr = $stderr.TrimEnd()
+        stdoutTruncated = $stdoutTruncated
+        stderrTruncated = $stderrTruncated
+    }
 }
 
 function Get-BitmapHash {
@@ -2018,28 +2168,17 @@ function Invoke-BatchStep {
         }
         'key' {
             if ($null -eq $Step.key -or [string]::IsNullOrWhiteSpace([string]$Step.key)) { throw 'key is required.' }
-            $vk = [NativeMethods]::ParseKey([string]$Step.key)
+            $keyInfo = [NativeMethods]::KeyInfo([string]$Step.key)
+            $vk = [uint16]$keyInfo[0]
+            $needsShift = ($keyInfo[1] -eq 1)
             $keyAction = 'press'
             if ($null -ne $Step.keyAction -and -not [string]::IsNullOrWhiteSpace([string]$Step.keyAction)) { $keyAction = [string]$Step.keyAction }
             elseif ($null -ne $Step.action -and -not [string]::IsNullOrWhiteSpace([string]$Step.action)) { $keyAction = [string]$Step.action }
             $holdMs = 0
             if ($null -ne $Step.holdMs) { $holdMs = [Math]::Max(0, [int]$Step.holdMs) }
-            if ($keyAction -eq 'down') { [NativeMethods]::KeyDown($vk) }
-            elseif ($keyAction -eq 'up') { [NativeMethods]::KeyUp($vk) }
-            elseif ($keyAction -eq 'hold') {
-                if ($holdMs -le 0) { $holdMs = 500 }
-                [NativeMethods]::KeyDown($vk)
-                $elapsed = 0
-                while ($elapsed -lt $holdMs) {
-                    if ([SafetyMonitor]::Interrupted) { break }
-                    $chunk = [Math]::Min(25, $holdMs - $elapsed)
-                    Start-Sleep -Milliseconds $chunk
-                    $elapsed += $chunk
-                }
-                [NativeMethods]::KeyUp($vk)
-                if ([SafetyMonitor]::Interrupted) { return [ordered]@{ interrupted = $true } }
-            } else { [NativeMethods]::KeyTap($vk, $holdMs) }
-            return [ordered]@{ key = [string]$Step.key; action = $keyAction; holdMs = $holdMs }
+            Send-KeyAction -Vk $vk -KeyAction $keyAction -HoldMs $holdMs -Shift $needsShift
+            if ($keyAction -ne 'down' -and [SafetyMonitor]::Interrupted) { return [ordered]@{ interrupted = $true } }
+            return [ordered]@{ key = [string]$Step.key; action = $keyAction; holdMs = $holdMs; shift = $needsShift }
         }
         'keys' {
             if ($null -eq $Step.keys -or [string]::IsNullOrWhiteSpace([string]$Step.keys)) { throw 'keys is required.' }
@@ -2405,6 +2544,78 @@ function Invoke-Request {
             Respond ([ordered]@{ ok = $true; count = $monitors.Count; monitors = $monitors })
         }
 
+        'shell' {
+            # A silent child PowerShell: the caller reads files and folders with
+            # one call instead of opening a console window and reading a file.
+            if ($null -eq $payload.command -or [string]::IsNullOrWhiteSpace([string]$payload.command)) { throw 'command is required.' }
+            $timeoutMs = 60000
+            if ($null -ne $payload.timeoutMs) { $timeoutMs = [Math]::Min(600000, [Math]::Max(100, [int]$payload.timeoutMs)) }
+            $maxChars = 40000
+            if ($null -ne $payload.maxChars) { $maxChars = [Math]::Min(200000, [Math]::Max(200, [int]$payload.maxChars)) }
+            $result = Invoke-CapturedShell -Command ([string]$payload.command) -TimeoutMs $timeoutMs -WorkingDirectory ([string]$payload.workingDirectory) -MaxChars $maxChars
+            $result['ok'] = $true
+            Respond $result
+        }
+
+        'clipboard_get' {
+            $text = ''
+            try { $text = [string](Get-Clipboard -Raw -ErrorAction Stop) }
+            catch { throw "The clipboard could not be read: $($_.Exception.Message)" }
+            if ($null -eq $text) { $text = '' }
+            $text = $text -replace "`r`n", "`n"
+            Respond ([ordered]@{ ok = $true; chars = $text.Length; lines = @($text -split "`n").Count; text = $text })
+        }
+
+        'clipboard_set' {
+            if ($null -eq $payload.text) { throw 'text is required.' }
+            $text = [string]$payload.text
+            try { Set-Clipboard -Value $text -ErrorAction Stop }
+            catch { throw "The clipboard could not be written: $($_.Exception.Message)" }
+            $readBack = ''
+            try { $readBack = [string](Get-Clipboard -Raw -ErrorAction Stop) } catch { }
+            Respond ([ordered]@{ ok = $true; chars = $text.Length; verified = ($readBack -eq $text) })
+        }
+
+        'window_set_rect' {
+            $windowInfo = Resolve-Window $payload.window
+            $handle = [IntPtr]$windowInfo.hwnd
+            $rect = Get-WindowRect $handle
+            $x = $rect.Left; $y = $rect.Top
+            $width = $rect.Right - $rect.Left; $height = $rect.Bottom - $rect.Top
+            if ($null -ne $payload.x) { $x = [int]$payload.x }
+            if ($null -ne $payload.y) { $y = [int]$payload.y }
+            if ($null -ne $payload.width) { $width = [int]$payload.width }
+            if ($null -ne $payload.height) { $height = [int]$payload.height }
+            if ($width -lt 120 -or $height -lt 80) { throw 'width must be at least 120 and height at least 80.' }
+            # SetWindowPos works on the window rectangle, which includes the
+            # invisible resize border (about 8 px) that DWM leaves out of the
+            # visible frame. Compensate, so the pixels the caller asked for are
+            # the pixels the user sees.
+            $frame = Get-WindowRect $handle
+            $visible = Get-CaptureRect $handle
+            $leftPad = $visible.Left - $frame.Left
+            $topPad = $visible.Top - $frame.Top
+            $rightPad = $frame.Right - $visible.Right
+            $bottomPad = $frame.Bottom - $visible.Bottom
+            $targetX = $x - $leftPad
+            $targetY = $y - $topPad
+            $targetWidth = $width + $leftPad + $rightPad
+            $targetHeight = $height + $topPad + $bottomPad
+            if (-not [NativeMethods]::MoveResize($handle, $targetX, $targetY, $targetWidth, $targetHeight)) { throw "Windows refused to move or resize '$($windowInfo.title)'." }
+            $focus = $false
+            if ($null -ne $payload.focus) { $focus = [bool]$payload.focus }
+            if ($focus) { [void](Ensure-Foreground $handle 2000) }
+            Start-Sleep -Milliseconds 60
+            $frameAfter = Get-WindowRect $handle
+            Respond ([ordered]@{
+                ok = $true
+                requested = [ordered]@{ x = $x; y = $y; width = $width; height = $height }
+                window = (New-WindowInfo $handle)
+                frame = [ordered]@{ x = $frameAfter.Left; y = $frameAfter.Top; width = ($frameAfter.Right - $frameAfter.Left); height = ($frameAfter.Bottom - $frameAfter.Top) }
+                focused = $focus
+            })
+        }
+
         'screenshot' {
             $result = Invoke-Screenshot -Capture $payload
             $result['ok'] = $true
@@ -2533,22 +2744,16 @@ function Invoke-Request {
 
         'key' {
             if ($null -eq $payload.key -or [string]::IsNullOrWhiteSpace([string]$payload.key)) { throw 'key is required.' }
-            $vk = [NativeMethods]::ParseKey([string]$payload.key)
+            $keyInfo = [NativeMethods]::KeyInfo([string]$payload.key)
+            $vk = [uint16]$keyInfo[0]
+            $needsShift = ($keyInfo[1] -eq 1)
             $keyAction = 'press'
             if ($null -ne $payload.keyAction -and -not [string]::IsNullOrWhiteSpace([string]$payload.keyAction)) { $keyAction = [string]$payload.keyAction }
             elseif ($null -ne $payload.action -and -not [string]::IsNullOrWhiteSpace([string]$payload.action)) { $keyAction = [string]$payload.action }
             $holdMs = 0
             if ($null -ne $payload.holdMs) { $holdMs = [Math]::Max(0, [int]$payload.holdMs) }
-            if ($keyAction -eq 'down') { [NativeMethods]::KeyDown($vk) }
-            elseif ($keyAction -eq 'up') { [NativeMethods]::KeyUp($vk) }
-            elseif ($keyAction -eq 'hold') {
-                if ($holdMs -le 0) { $holdMs = 500 }
-                [NativeMethods]::KeyDown($vk)
-                $deadline = (Get-Date).AddMilliseconds($holdMs)
-                while ((Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 25 }
-                [NativeMethods]::KeyUp($vk)
-            } else { [NativeMethods]::KeyTap($vk, $holdMs) }
-            Respond ([ordered]@{ ok = $true; key = [string]$payload.key; action = $keyAction; holdMs = $holdMs; via = 'SendInput' })
+            Send-KeyAction -Vk $vk -KeyAction $keyAction -HoldMs $holdMs -Shift $needsShift
+            Respond ([ordered]@{ ok = $true; key = [string]$payload.key; action = $keyAction; holdMs = $holdMs; shift = $needsShift; via = 'SendInput' })
         }
 
         'type' {

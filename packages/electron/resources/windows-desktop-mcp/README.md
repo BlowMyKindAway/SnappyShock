@@ -86,7 +86,22 @@ window captures are clipped to the visible desktop and report `clipped: true`.
 - `windows_wait_for_window` — poll until a window matching `title` and/or
   `process` appears. `titleMatch`: `contains` (default), `exact`, `regex`.
 - `windows_focus_window` — restore and bring a window forward; confirms it really
-  owns the foreground. Returns `cloaked` state.
+  owns the foreground. Returns `cloaked` state. Focus goes through
+  `AttachThreadInput` and `SetForegroundWindow`, so a popup that Windows would
+  normally keep in the background still comes forward.
+- `move_resize_window` — move and resize a window to exact physical pixels with
+  `SetWindowPos`, restoring it first when it is maximized or minimized. No Snap
+  Assist popup and no keyboard shortcut. Omit a value to keep the current one.
+  Windows adds an invisible resize border to the window rectangle, so the call
+  compensates for it and the pixels you ask for are the pixels the user sees;
+  the reply carries the visible frame in `window` and the raw rectangle in
+  `frame`.
+- `windows_list_windows` leaves out hidden, cloaked (other virtual desktop) and
+  zero-size windows by default, so a vanished Explorer window cannot be picked
+  by mistake. `includeInvisible: true` brings them back.
+- Every reply also carries `foreground`: the hwnd, title, process and bounds of
+  the window in front after the action, so a click or a key does not need a
+  second call to learn where it landed.
 
 ### Screen and input
 
@@ -106,6 +121,35 @@ window captures are clipped to the visible desktop and report `clipped: true`.
   Enter, `\t` presses Tab.
 - `windows_keys` — key combos such as `CTRL+S`, `ALT+F4`, or `CTRL+A, DELETE`.
   Separate several combos with commas.
+- `windows_key` — one key, with `action` `press`, `down`, `up` or `hold`. Names
+  accept common aliases: `ENTER`/`RETURN`, `ESC`/`ESCAPE`, `DEL`/`DELETE`,
+  `PGUP`/`PAGEUP`, `MULTIPLY`, `ADD`, `SUBTRACT`, `DIVIDE`, `NUMPAD0`-`NUMPAD9`,
+  and single-character keys such as `*`, `+`, `-` or `/`. A key that needs SHIFT
+  on the layout gets it automatically; the reply says `shift: true`.
+- `get_clipboard` / `set_clipboard` — read or write the clipboard text directly.
+  No app window and no Ctrl+V is needed to check a copy result.
+
+### Shell
+
+- `run_powershell` — run a command in a hidden child PowerShell and get
+  `stdout`, `stderr`, `exitCode`, `timedOut` and `durationMs` back in one call.
+  Use it to list a folder, read a file, or check a process instead of opening a
+  console and reading its window. `timeoutMs` defaults to 60000 and a command
+  that runs past it is killed.
+
+### File dialogs (Save As, Open)
+
+A save or open dialog is the flakiest thing to click by coordinate. Use this
+order:
+
+1. Wait for the dialog with `windows_ui_wait` (`className: "#32770"`, or
+   `automationId: "1001"`).
+2. Write the full path straight into the file name box with
+   `windows_ui_set_value` (`automationId: "1001"` on every standard Win32
+   dialog), then `windows_key` `ENTER`.
+3. If the dialog has no `1001`, use `ALT+N`, `windows_type` the full path, then
+   `ENTER`. `ALT+N` is the mnemonic for the file name box.
+4. Click a listed file only as a last resort.
 
 ### UI Automation
 
@@ -285,7 +329,7 @@ programs. Treat it like handing someone your keyboard.
 
 ## How it works
 
-- `server.mjs` speaks JSON-RPC over stdio (protocol `2024-11-05`), exposes 28
+- `server.mjs` speaks JSON-RPC over stdio (protocol `2024-11-05`), exposes 32
   tools, and spawns `powershell.exe -File desktop.ps1 -Action <action>` per call,
   feeding the arguments as JSON on stdin. Calls are serialized so two actions
   never fight over the mouse. `ok: false` from the helper becomes an MCP tool
